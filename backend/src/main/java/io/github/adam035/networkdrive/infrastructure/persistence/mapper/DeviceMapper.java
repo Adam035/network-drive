@@ -4,7 +4,10 @@ import io.github.adam035.networkdrive.domain.model.Device;
 import io.github.adam035.networkdrive.infrastructure.persistence.entity.DeviceEntity;
 import org.mapstruct.Mapper;
 
-@Mapper(componentModel = "spring")
+@Mapper(
+        componentModel = "spring",
+        uses = UserMapper.class
+)
 public interface DeviceMapper {
 
     Device mapToModel(DeviceEntity source);

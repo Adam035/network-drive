@@ -12,8 +12,6 @@ import lombok.Setter;
 @EqualsAndHashCode(callSuper = true)
 public class DeviceEntity extends BaseEntity {
 
-    private String id;
-
     @ManyToOne
     @JoinColumn(name = "user_id")
     private UserEntity user;

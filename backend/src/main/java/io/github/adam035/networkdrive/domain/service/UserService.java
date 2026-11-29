@@ -1,22 +1,45 @@
 package io.github.adam035.networkdrive.domain.service;
 
+import io.github.adam035.networkdrive.domain.model.Credential;
+import io.github.adam035.networkdrive.domain.model.Directory;
 import io.github.adam035.networkdrive.domain.model.User;
+import io.github.adam035.networkdrive.domain.repository.CredentialRepository;
+import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
 import io.github.adam035.networkdrive.domain.repository.UserRepository;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
+
+    private final CredentialRepository credentialRepository;
+
+    private final DirectoryRepository directoryRepository;
+
+    private final AccountTierService accountTierService;
+
+    private final DirectoryService directoryService;
 
     public boolean isRegistrationAllowed(User user) {
         log.info("Checking if user {} is allowed to register", user.getUsername());
         return userRepository.findByUsernameOrEmail(user.getUsername(), user.getEmail())
                 .isEmpty();
+    }
+
+    public User registerUser(String id, User user, Credential credential) {
+        user.setId(id);
+        user.setAccountTier(accountTierService.getFreeAccountTier());
+        User createdUser = userRepository.save(user);
+        credentialRepository.save(credential);
+        Directory volume = directoryService.createDirectory("/".concat(user.getUsername()), null, createdUser);
+        directoryRepository.save(volume);
+
+        return createdUser;
     }
 
 }
