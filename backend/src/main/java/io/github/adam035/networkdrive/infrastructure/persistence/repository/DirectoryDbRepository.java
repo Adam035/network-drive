@@ -43,6 +43,8 @@ class DirectoryDbRepository implements DirectoryRepository {
                 .toList();
     }
 
+
+
     @Override
     public void deleteById(String id) {
         directoryJpaRepository.deleteById(id);

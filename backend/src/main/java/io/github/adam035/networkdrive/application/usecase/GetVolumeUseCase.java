@@ -9,7 +9,7 @@ import io.github.adam035.networkdrive.domain.exception.UserDoesNotExist;
 import io.github.adam035.networkdrive.domain.model.Directory;
 import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
-import io.github.adam035.networkdrive.domain.service.StorageResourceAccessService;
+import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +21,7 @@ public class GetVolumeUseCase {
 
     private final DirectoryRepository directoryRepository;
 
-    private final StorageResourceAccessService storageResourceAccessService;
+    private final AccessService accessService;
 
     private final VolumeResultMapper volumeResultMapper;
 
@@ -34,7 +34,7 @@ public class GetVolumeUseCase {
         Directory rootDirectory = directoryRepository.findByPath(path)
                 .orElseThrow(() -> new StorageResourceNotFoundException(path));
 
-        if (!storageResourceAccessService.canAccess(rootDirectory, user)) {
+        if (!accessService.canAccess(rootDirectory, user)) {
             throw new UnauthorizedException();
         }
 

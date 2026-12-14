@@ -1,6 +1,6 @@
 package io.github.adam035.networkdrive.application.port;
 
-public interface EncryptionPort {
+public interface SymmetricEncryptionPort {
 
     byte[] encrypt(byte[] plaintext, byte[] key, byte[] nonce);
 

@@ -10,7 +10,7 @@ import io.github.adam035.networkdrive.domain.model.StorageResource;
 import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
 import io.github.adam035.networkdrive.domain.repository.StorageResourceRepository;
-import io.github.adam035.networkdrive.domain.service.StorageResourceAccessService;
+import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +24,7 @@ public class ReadDirectoryUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
 
-    private final StorageResourceAccessService storageResourceAccessService;
+    private final AccessService accessService;
 
     private final StorageResourceRepository storageResourceRepository;
 
@@ -35,7 +35,7 @@ public class ReadDirectoryUseCase {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
 
-        if (!storageResourceAccessService.canAccess(directory, user)) {
+        if (!accessService.canAccess(directory, user)) {
             throw new UnauthorizedException();
         }
 

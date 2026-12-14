@@ -13,7 +13,7 @@ import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
 import io.github.adam035.networkdrive.domain.repository.FileRepository;
 import io.github.adam035.networkdrive.domain.service.DirectoryService;
-import io.github.adam035.networkdrive.domain.service.StorageResourceAccessService;
+import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +30,7 @@ public class UploadFileUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
 
-    private final StorageResourceAccessService storageResourceAccessService;
+    private final AccessService accessService;
 
     private final FileUploadMapper fileUploadMapper;
 
@@ -44,7 +44,7 @@ public class UploadFileUseCase {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
 
-        if (!storageResourceAccessService.canAccess(parentDirectory, user)) {
+        if (!accessService.canAccess(parentDirectory, user)) {
             throw new UnauthorizedException();
         }
 

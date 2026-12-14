@@ -1,9 +1,6 @@
-package io.github.adam035.networkdrive.infrastructure.security.adapter;
+package io.github.adam035.networkdrive.infrastructure.tink.adapter;
 
-import com.google.crypto.tink.InsecureSecretKeyAccess;
-import com.google.crypto.tink.KeysetHandle;
-import com.google.crypto.tink.RegistryConfiguration;
-import com.google.crypto.tink.TinkProtoKeysetFormat;
+import com.google.crypto.tink.*;
 import com.google.crypto.tink.hybrid.HpkeParameters;
 import com.google.crypto.tink.hybrid.HybridConfig;
 import io.github.adam035.networkdrive.application.dto.KeyPair;
@@ -20,13 +17,13 @@ import static com.google.crypto.tink.hybrid.HpkeParameters.Variant.TINK;
 
 @Component
 @RequiredArgsConstructor
-public class TinkKeyGeneratorAdapter implements KeyGeneratorPort {
+public class HpkeKeyGeneratorAdapter implements KeyGeneratorPort {
+
+    private final Configuration tinkRegistry;
 
     @Override
     public KeyPair generateKeyPair() {
         try {
-            HybridConfig.register();
-
             HpkeParameters parameters = HpkeParameters.builder()
                     .setKemId(DHKEM_X25519_HKDF_SHA256)
                     .setKdfId(HKDF_SHA256)
@@ -34,18 +31,15 @@ public class TinkKeyGeneratorAdapter implements KeyGeneratorPort {
                     .setVariant(TINK)
                     .build();
 
-            KeysetHandle privateHandle = KeysetHandle.generateNew(parameters, RegistryConfiguration.get());
+            KeysetHandle privateHandle = KeysetHandle.generateNew(parameters, tinkRegistry);
             KeysetHandle publicHandle = privateHandle.getPublicKeysetHandle();
 
             byte[] privateKey = TinkProtoKeysetFormat.serializeKeyset(
                     privateHandle,
                     InsecureSecretKeyAccess.get(),
-                    RegistryConfiguration.get()
+                    tinkRegistry
             );
-            byte[] publicKey = TinkProtoKeysetFormat.serializeKeysetWithoutSecret(
-                    publicHandle,
-                    RegistryConfiguration.get()
-            );
+            byte[] publicKey = TinkProtoKeysetFormat.serializeKeysetWithoutSecret(publicHandle, tinkRegistry);
 
             return new KeyPair(privateKey, publicKey);
         } catch (GeneralSecurityException e) {

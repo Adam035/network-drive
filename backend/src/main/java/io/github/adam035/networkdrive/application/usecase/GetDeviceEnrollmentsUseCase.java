@@ -1,7 +1,6 @@
 package io.github.adam035.networkdrive.application.usecase;
 
-import io.github.adam035.networkdrive.application.dto.RegisterDeviceCommand;
-import io.github.adam035.networkdrive.application.dto.RegisterDeviceResult;
+import io.github.adam035.networkdrive.application.dto.VolumeKeyRewrapTask;
 import io.github.adam035.networkdrive.application.port.AuthUserExtractorPort;
 import io.github.adam035.networkdrive.domain.exception.UserDoesNotExist;
 import io.github.adam035.networkdrive.domain.model.User;
@@ -9,21 +8,28 @@ import io.github.adam035.networkdrive.domain.service.DeviceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+
 @Component
 @RequiredArgsConstructor
-public class RegisterDeviceUseCase {
+public class GetDeviceEnrollmentsUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
 
     private final DeviceService deviceService;
 
-    public RegisterDeviceResult registerDevice(RegisterDeviceCommand registerDeviceCommand) {
+    public Collection<VolumeKeyRewrapTask> getPendingDeviceEnrollments(String deviceId) {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
 
-        String deviceId = deviceService.registerDevice(user, registerDeviceCommand.publicKey()).getId();
+        deviceService.getPendingRequests(user)
+                .stream()
+                .map(request -> new VolumeKeyRewrapTask(
+                        request.getId(),
+                        request.getDevice().getId(),
+                        request.getVolume()
+                ))
 
-        return new RegisterDeviceResult(deviceId);
     }
 
 }

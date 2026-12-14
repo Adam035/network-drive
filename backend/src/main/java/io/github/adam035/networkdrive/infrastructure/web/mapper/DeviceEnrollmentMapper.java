@@ -1,17 +1,17 @@
 package io.github.adam035.networkdrive.infrastructure.web.mapper;
 
-import io.github.adam035.networkdrive.application.dto.RegisterDeviceCommand;
-import io.github.adam035.networkdrive.infrastructure.web.dto.RegisterDeviceRequest;
+import io.github.adam035.networkdrive.application.dto.InitializeDeviceEnrollmentCommand;
+import io.github.adam035.networkdrive.infrastructure.web.dto.DeviceEnrollmentRequest;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
-public interface RegisterDeviceMapper {
+public interface DeviceEnrollmentMapper {
 
     @Mapping(
             target = "publicKey",
             expression = "java(java.util.Base64.getUrlDecoder().decode(registerDeviceRequest.publicKeyBase64Url()))"
     )
-    RegisterDeviceCommand mapToRegisterDeviceCommand(RegisterDeviceRequest registerDeviceRequest);
+    InitializeDeviceEnrollmentCommand mapToDeviceEnrollmentRequest(DeviceEnrollmentRequest deviceEnrollmentRequest);
 
 }

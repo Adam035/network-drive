@@ -8,7 +8,7 @@ import io.github.adam035.networkdrive.domain.exception.UserDoesNotExist;
 import io.github.adam035.networkdrive.domain.model.File;
 import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.FileRepository;
-import io.github.adam035.networkdrive.domain.service.StorageResourceAccessService;
+import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
 import org.bouncycastle.util.Arrays;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,7 @@ public class DownloadFileUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
 
-    private final StorageResourceAccessService storageResourceAccessService;
+    private final AccessService accessService;
 
     private final FileRepository fileRepository;
 
@@ -32,7 +32,7 @@ public class DownloadFileUseCase {
         File file = fileRepository.findByPath(path)
                 .orElseThrow(() -> new StorageResourceNotFoundException(path));
 
-        if (!storageResourceAccessService.canAccess(file, user)) {
+        if (!accessService.canAccess(file, user)) {
             throw new UnauthorizedException();
         }
 

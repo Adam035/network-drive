@@ -1,6 +1,6 @@
-package io.github.adam035.networkdrive.infrastructure.security.adapter;
+package io.github.adam035.networkdrive.infrastructure.tink.adapter;
 
-import io.github.adam035.networkdrive.application.port.EncryptionPort;
+import io.github.adam035.networkdrive.application.port.SymmetricEncryptionPort;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.AEADBadTagException;
@@ -10,7 +10,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.security.GeneralSecurityException;
 
 @Component
-public class AesGcmEncryptionAdapter implements EncryptionPort {
+public class AesGcmEncryptionAdapter implements SymmetricEncryptionPort {
 
     @Override
     public byte[] encrypt(byte[] plaintext, byte[] key, byte[] nonce) {

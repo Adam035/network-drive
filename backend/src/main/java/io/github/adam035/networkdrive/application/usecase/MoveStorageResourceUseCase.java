@@ -12,7 +12,7 @@ import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
 import io.github.adam035.networkdrive.domain.repository.StorageResourceRepository;
 import io.github.adam035.networkdrive.domain.service.DirectoryService;
-import io.github.adam035.networkdrive.domain.service.StorageResourceAccessService;
+import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,7 +27,7 @@ public class MoveStorageResourceUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
 
-    private final StorageResourceAccessService storageResourceAccessService;
+    private final AccessService accessService;
 
     private final DirectoryService directoryService;
 
@@ -70,9 +70,9 @@ public class MoveStorageResourceUseCase {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
 
-        boolean canMove = storageResourceAccessService.canAccess(storageResource, user)
-                && storageResourceAccessService.canAccess(oldParent, user)
-                && storageResourceAccessService.canAccess(newParent, user);
+        boolean canMove = accessService.canAccess(storageResource, user)
+                && accessService.canAccess(oldParent, user)
+                && accessService.canAccess(newParent, user);
 
         if (!canMove) {
             throw new UnauthorizedException();

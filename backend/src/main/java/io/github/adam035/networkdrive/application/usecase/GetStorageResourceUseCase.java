@@ -7,7 +7,7 @@ import io.github.adam035.networkdrive.domain.exception.UserDoesNotExist;
 import io.github.adam035.networkdrive.domain.model.StorageResource;
 import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.StorageResourceRepository;
-import io.github.adam035.networkdrive.domain.service.StorageResourceAccessService;
+import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +17,7 @@ public class GetStorageResourceUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
 
-    private final StorageResourceAccessService storageResourceAccessService;
+    private final AccessService accessService;
 
     private final StorageResourceRepository storageResourceRepository;
 
@@ -28,7 +28,7 @@ public class GetStorageResourceUseCase {
         StorageResource storageResource = storageResourceRepository.findByPath(path)
                 .orElseThrow(() -> new StorageResourceNotFoundException(path));
 
-        if (!storageResourceAccessService.canAccess(storageResource, user)) {
+        if (!accessService.canAccess(storageResource, user)) {
             throw new UnauthorizedException();
         }
 
