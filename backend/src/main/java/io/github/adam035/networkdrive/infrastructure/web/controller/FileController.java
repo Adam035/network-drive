@@ -4,6 +4,7 @@ import io.github.adam035.networkdrive.application.usecase.DownloadFileUseCase;
 import io.github.adam035.networkdrive.application.usecase.UploadFileUseCase;
 import io.github.adam035.networkdrive.application.dto.FileUploadCommand;
 import io.github.adam035.networkdrive.application.dto.CommitFileChunksCommand;
+import io.github.adam035.networkdrive.application.dto.UploadChunkResult;
 import io.github.adam035.networkdrive.domain.model.File;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -35,12 +36,12 @@ public class FileController {
     }
 
     @PostMapping("/{fileId}/chunks/{index}")
-    public String uploadFileChunk(
+    public UploadChunkResult uploadFileChunk(
             @PathVariable String fileId,
             @PathVariable long index,
             @RequestBody byte[] encryptedChunk
     ) {
-        return uploadFileUseCase.uploadChunk(fileId, index, encryptedChunk);
+        return new UploadChunkResult(uploadFileUseCase.uploadChunk(fileId, index, encryptedChunk));
     }
 
     @PostMapping("/{fileId}/chunks/commit")
