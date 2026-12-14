@@ -8,6 +8,7 @@ import io.github.adam035.networkdrive.application.dto.UploadChunkResult;
 import io.github.adam035.networkdrive.domain.model.File;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -26,7 +27,7 @@ public class FileController {
         return uploadFileUseCase.uploadFile(fileUploadCommand);
     }
 
-    @GetMapping("/{fileId}/chunks/{index}")
+    @GetMapping(value = "/{fileId}/chunks/{index}", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public byte[] downloadFileChunk(
             @PathVariable String fileId,
             @PathVariable long index,
@@ -35,7 +36,7 @@ public class FileController {
         return downloadFileUseCase.downloadFileChunk(fileId, index, revision);
     }
 
-    @PostMapping("/{fileId}/chunks/{index}")
+    @PostMapping(value = "/{fileId}/chunks/{index}", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public UploadChunkResult uploadFileChunk(
             @PathVariable String fileId,
             @PathVariable long index,

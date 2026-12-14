@@ -8,6 +8,7 @@ import io.github.adam035.desktopfs.infrastructure.networkdrive.dto.FileUploadReq
 import io.github.adam035.desktopfs.infrastructure.networkdrive.dto.UploadChunkResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -49,6 +50,7 @@ public class NetworkDriveFileAdapter implements FilePort {
         UploadChunkResponse response = networkDriveClient.post()
                 .uri("/files/".concat(fileId).concat("/chunks/").concat(String.valueOf(index)))
                 .header("Authorization", "Bearer ".concat(accessToken()))
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(encryptedChunk)
                 .retrieve()
                 .body(UploadChunkResponse.class);
