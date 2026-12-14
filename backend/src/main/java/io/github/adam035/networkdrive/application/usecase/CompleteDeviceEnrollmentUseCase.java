@@ -8,12 +8,15 @@ import io.github.adam035.networkdrive.domain.exception.DeviceEnrollmentRequestNo
 import io.github.adam035.networkdrive.domain.exception.DirectoryIsNotVolumeException;
 import io.github.adam035.networkdrive.domain.exception.UserDoesNotExist;
 import io.github.adam035.networkdrive.domain.model.DeviceEnrollmentRequest;
+import io.github.adam035.networkdrive.domain.model.Device;
 import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.DeviceEnrollmentRequestRepository;
+import io.github.adam035.networkdrive.domain.repository.DeviceRepository;
 import io.github.adam035.networkdrive.domain.service.AccessService;
 import io.github.adam035.networkdrive.domain.service.DeviceService;
 import io.github.adam035.networkdrive.domain.service.DirectoryService;
 import io.github.adam035.networkdrive.domain.service.VolumeKeyEnvelopeService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -29,21 +32,34 @@ public class CompleteDeviceEnrollmentUseCase {
 
     private final DirectoryService directoryService;
 
+    private final DeviceRepository deviceRepository;
+
     private final VolumeKeyEnvelopeService volumeKeyEnvelopeService;
 
     private final DeviceService deviceService;
 
     private final DeviceEnrollmentRequestRepository deviceEnrollmentRequestRepository;
 
+    @Transactional
     public DeviceEnrollmentResult completeDeviceEnrollment(
+            String sourceDeviceId,
             CompleteDeviceEnrollmentCommand completeDeviceEnrollmentCommand
     ) {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
 
         String requestId = completeDeviceEnrollmentCommand.requestId();
-        DeviceEnrollmentRequest request = deviceEnrollmentRequestRepository.findById(requestId)
+        DeviceEnrollmentRequest request = deviceEnrollmentRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new DeviceEnrollmentRequestNotFoundException(requestId));
+
+        Device sourceDevice = deviceRepository.findById(sourceDeviceId)
+                .orElseThrow(UnauthorizedException::new);
+
+        if (!sourceDevice.getUser().getId().equals(user.getId())
+                || sourceDevice.getId().equals(request.getDevice().getId())
+                || volumeKeyEnvelopeService.findActiveForDevice(request.getVolume(), sourceDevice).isEmpty()) {
+            throw new UnauthorizedException();
+        }
 
         if (!accessService.canAccess(request.getVolume(), user)) {
             throw new UnauthorizedException();
@@ -54,7 +70,10 @@ public class CompleteDeviceEnrollmentUseCase {
         }
 
         byte[] encryptedVolumeKey = completeDeviceEnrollmentCommand.encryptedVolumeKey();
-        volumeKeyEnvelopeService.createVolumeKeyEnvelope(request.getVolume(), encryptedVolumeKey, request.getDevice(), null);
+        if (encryptedVolumeKey == null || encryptedVolumeKey.length == 0) {
+            throw new IllegalArgumentException("Encrypted volume key is required");
+        }
+
         deviceService.enroll(request, encryptedVolumeKey);
 
         return new DeviceEnrollmentResult(request.getDevice().getId(), null, COMPLETED);

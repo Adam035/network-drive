@@ -1,6 +1,5 @@
 package io.github.adam035.networkdrive.domain.service;
 
-import io.github.adam035.networkdrive.domain.exception.DeviceEnrollmentRequestNotFoundException;
 import io.github.adam035.networkdrive.domain.exception.DirectoryIsNotVolumeException;
 import io.github.adam035.networkdrive.domain.model.Device;
 import io.github.adam035.networkdrive.domain.model.DeviceEnrollmentRequest;
@@ -9,13 +8,11 @@ import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.DeviceEnrollmentRequestRepository;
 import io.github.adam035.networkdrive.domain.repository.DeviceRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.TemporalAmount;
 import java.util.Collection;
 
 import static io.github.adam035.networkdrive.domain.model.DeviceEnrollmentRequest.Status.COMPLETED;
@@ -25,7 +22,7 @@ import static io.github.adam035.networkdrive.domain.model.DeviceEnrollmentReques
 @RequiredArgsConstructor
 public class DeviceService {
 
-    private final static TemporalAmount TTL = Duration.ofHours(24);
+    private static final Duration TTL = Duration.ofHours(24);
 
     private final Clock clock;
 
@@ -53,17 +50,25 @@ public class DeviceService {
         DeviceEnrollmentRequest deviceEnrollmentRequest = new DeviceEnrollmentRequest();
         deviceEnrollmentRequest.setDevice(device);
         deviceEnrollmentRequest.setVolume(volume);
-        deviceEnrollmentRequest.setExpiresAt(Instant.now(clock).plus(TTL));
+        deviceEnrollmentRequest.setExpiresAt(clock.instant().plus(TTL));
         deviceEnrollmentRequest.setStatus(PENDING);
 
         return deviceEnrollmentRequestRepository.save(deviceEnrollmentRequest);
     }
 
     public Collection<DeviceEnrollmentRequest> getPendingRequests(User user) {
-        return deviceEnrollmentRequestRepository.findAccessibleVolumes(user.getId(), PENDING);
+        Instant now = clock.instant();
+        return deviceEnrollmentRequestRepository.findAccessibleVolumes(user.getId(), PENDING).stream()
+                .filter(request -> request.getExpiresAt().isAfter(now))
+                .toList();
     }
 
     public void enroll(DeviceEnrollmentRequest deviceEnrollmentRequest, byte[] encryptedVolumeKey) {
+        if (deviceEnrollmentRequest.getStatus() != PENDING
+                || !deviceEnrollmentRequest.getExpiresAt().isAfter(clock.instant())) {
+            throw new IllegalStateException("Device enrollment request is not pending or has expired");
+        }
+
         deviceEnrollmentRequest.setStatus(COMPLETED);
         deviceEnrollmentRequestRepository.save(deviceEnrollmentRequest);
         volumeKeyEnvelopeService.createVolumeKeyEnvelope(

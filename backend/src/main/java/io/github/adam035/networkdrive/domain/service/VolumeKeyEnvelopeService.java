@@ -8,6 +8,8 @@ import io.github.adam035.networkdrive.domain.repository.VolumeKeyEnvelopeReposit
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 import static io.github.adam035.networkdrive.domain.model.VolumeKeyEnvelope.Status.ACTIVE;
 
 @Service
@@ -30,6 +32,10 @@ public class VolumeKeyEnvelopeService {
         volumeKeyEnvelope.setStatus(ACTIVE);
 
         return volumeKeyEnvelopeRepository.save(volumeKeyEnvelope);
+    }
+
+    public Optional<VolumeKeyEnvelope> findActiveForDevice(Directory volume, Device device) {
+        return volumeKeyEnvelopeRepository.findByVolumeAndDeviceAndStatus(volume, device, ACTIVE);
     }
 
 }

@@ -11,6 +11,6 @@ public interface DeviceRepository {
 
     Optional<Device> findById(String id);
 
-    long countByUser(User user)
+    long countByUser(User user);
 
 }

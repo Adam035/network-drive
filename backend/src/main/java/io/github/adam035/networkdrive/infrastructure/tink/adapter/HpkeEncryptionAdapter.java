@@ -5,13 +5,14 @@ import io.github.adam035.networkdrive.application.port.AsymmetricEncryptionPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 
 @Component
 @RequiredArgsConstructor
 public class HpkeEncryptionAdapter implements AsymmetricEncryptionPort {
 
-    private final byte[] tinkSecret;
+    private static final byte[] CONTEXT_INFO = "network-drive/vk-envelope/v1".getBytes(StandardCharsets.UTF_8);
 
     private final Configuration tinkRegistry;
 
@@ -24,7 +25,7 @@ public class HpkeEncryptionAdapter implements AsymmetricEncryptionPort {
             );
             HybridEncrypt encryptor = keysetHandle.getPrimitive(tinkRegistry, HybridEncrypt.class);
 
-            return encryptor.encrypt(plaintext, tinkSecret);
+            return encryptor.encrypt(plaintext, CONTEXT_INFO);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HPKE encryption failed", e);
         }
@@ -40,7 +41,7 @@ public class HpkeEncryptionAdapter implements AsymmetricEncryptionPort {
             );
             HybridDecrypt decryptor = keysetHandle.getPrimitive(tinkRegistry, HybridDecrypt.class);
 
-            return decryptor.decrypt(ciphertext, tinkSecret);
+            return decryptor.decrypt(ciphertext, CONTEXT_INFO);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HPKE decryption failed", e);
         }

@@ -10,7 +10,7 @@ public interface DeviceEnrollmentMapper {
 
     @Mapping(
             target = "publicKey",
-            expression = "java(java.util.Base64.getUrlDecoder().decode(registerDeviceRequest.publicKeyBase64Url()))"
+            expression = "java(java.util.Base64.getUrlDecoder().decode(deviceEnrollmentRequest.publicKeyBase64Url()))"
     )
     InitializeDeviceEnrollmentCommand mapToDeviceEnrollmentRequest(DeviceEnrollmentRequest deviceEnrollmentRequest);
 

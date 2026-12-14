@@ -32,6 +32,12 @@ public class DeviceEnrollmentRequestDbRepository implements DeviceEnrollmentRequ
     }
 
     @Override
+    public Optional<DeviceEnrollmentRequest> findByIdForUpdate(String id) {
+        return deviceEnrollmentRequestJpaRepository.findByIdForUpdate(id)
+                .map(deviceEnrollmentRequestMapper::mapToModel);
+    }
+
+    @Override
     public Collection<DeviceEnrollmentRequest> findAccessibleVolumes(
             String userId,
             DeviceEnrollmentRequest.Status status

@@ -10,6 +10,7 @@ import io.github.adam035.networkdrive.application.port.SymmetricEncryptionPort;
 import io.github.adam035.networkdrive.domain.exception.UserDoesNotExist;
 import io.github.adam035.networkdrive.domain.model.*;
 import io.github.adam035.networkdrive.domain.service.*;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -41,6 +42,7 @@ public class InitializeDeviceEnrollmentUseCase {
 
     private final VolumeKeyEnvelopeService volumeKeyEnvelopeService;
 
+    @Transactional
     public DeviceEnrollmentResult initializeDeviceEnrollment(
             InitializeDeviceEnrollmentCommand initializeDeviceEnrollmentCommand
     ) {
@@ -56,13 +58,13 @@ public class InitializeDeviceEnrollmentUseCase {
         }
 
         byte[] recoveryCode = generateRandomBytes(32);
-        createRecoveryKey(user, volume, recoveryCode);
+        createRecoveryKey(user, volume, device, recoveryCode);
         String recoveryCodeBase64 = Base64.getUrlEncoder().encodeToString(recoveryCode);
 
         return new DeviceEnrollmentResult(device.getId(), recoveryCodeBase64, COMPLETED);
     }
 
-    private void createRecoveryKey(User user, Directory volume, byte[] recoveryCode) {
+    private void createRecoveryKey(User user, Directory volume, Device device, byte[] recoveryCode) {
         byte[] volumeKey = generateRandomBytes(32);
         byte[] nonce = generateRandomBytes(12);
 
@@ -74,6 +76,9 @@ public class InitializeDeviceEnrollmentUseCase {
 
         byte[] encryptedVolumeKey = asymmetricEncryptionPort.encrypt(volumeKey, keyPair.publicKey());
         volumeKeyEnvelopeService.createVolumeKeyEnvelope(volume, encryptedVolumeKey, null, recoveryKey);
+
+        byte[] encryptedDeviceVolumeKey = asymmetricEncryptionPort.encrypt(volumeKey, device.getPublicKey());
+        volumeKeyEnvelopeService.createVolumeKeyEnvelope(volume, encryptedDeviceVolumeKey, device, null);
     }
 
     private byte[] generateRandomBytes(int length) {

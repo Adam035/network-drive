@@ -2,12 +2,16 @@ package io.github.adam035.networkdrive.infrastructure.web.controller;
 
 import io.github.adam035.networkdrive.application.dto.CompleteDeviceEnrollmentCommand;
 import io.github.adam035.networkdrive.application.dto.DeviceEnrollmentResult;
+import io.github.adam035.networkdrive.application.dto.VolumeKeyRewrapTask;
 import io.github.adam035.networkdrive.application.usecase.CompleteDeviceEnrollmentUseCase;
+import io.github.adam035.networkdrive.application.usecase.GetDeviceEnrollmentsUseCase;
 import io.github.adam035.networkdrive.application.usecase.InitializeDeviceEnrollmentUseCase;
 import io.github.adam035.networkdrive.infrastructure.web.dto.DeviceEnrollmentRequest;
 import io.github.adam035.networkdrive.infrastructure.web.mapper.DeviceEnrollmentMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Collection;
 
 @RestController
 @AllArgsConstructor
@@ -17,6 +21,8 @@ public class DeviceController {
     private final InitializeDeviceEnrollmentUseCase initializeDeviceEnrollmentUseCase;
 
     private final CompleteDeviceEnrollmentUseCase completeDeviceEnrollmentUseCase;
+
+    private final GetDeviceEnrollmentsUseCase getDeviceEnrollmentsUseCase;
 
     private final DeviceEnrollmentMapper deviceEnrollmentMapper;
 
@@ -29,14 +35,15 @@ public class DeviceController {
 
     @PostMapping("/enroll/complete")
     public DeviceEnrollmentResult completeEnroll(
+            @RequestHeader("X-Device-Id") String sourceDeviceId,
             @RequestBody CompleteDeviceEnrollmentCommand completeDeviceEnrollmentCommand
     ) {
-        return completeDeviceEnrollmentUseCase.completeDeviceEnrollment(completeDeviceEnrollmentCommand);
+        return completeDeviceEnrollmentUseCase.completeDeviceEnrollment(sourceDeviceId, completeDeviceEnrollmentCommand);
     }
 
     @GetMapping("/enrollments")
-    public DeviceEnrollmentResult checkEnrollments(@RequestHeader("X-Device-Id") String deviceId) {
-        return completeDeviceEnrollmentUseCase.completeDeviceEnrollment(deviceId);
+    public Collection<VolumeKeyRewrapTask> getEnrollments(@RequestHeader("X-Device-Id") String deviceId) {
+        return getDeviceEnrollmentsUseCase.getPendingDeviceEnrollments(deviceId);
     }
 
 }

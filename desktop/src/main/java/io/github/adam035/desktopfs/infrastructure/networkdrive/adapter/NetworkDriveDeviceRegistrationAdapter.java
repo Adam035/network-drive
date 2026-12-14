@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.Base64;
 
 @Component
@@ -21,6 +22,8 @@ public class NetworkDriveDeviceRegistrationAdapter implements DeviceRegistration
     private final AuthSession authSession;
 
     private final RestClient networkDriveClient;
+
+    private final SecureRandom secureRandom;
 
     private final SecureStorePort secureStorePort;
 
@@ -36,7 +39,7 @@ public class NetworkDriveDeviceRegistrationAdapter implements DeviceRegistration
 
         Base64.Encoder encoder = Base64.getUrlEncoder().withoutPadding();
         RegisterDeviceResponse registerDeviceResponse = networkDriveClient.post()
-                .uri("/api/device/register")
+                .uri("/api/device/enroll/initialize")
                 .header("Authorization", "Bearer ".concat(authToken))
                 .body(new RegisterDeviceRequest(encoder.encodeToString(keyPair.publicKey())))
                 .retrieve()

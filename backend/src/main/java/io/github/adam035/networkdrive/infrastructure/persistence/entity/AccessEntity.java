@@ -16,6 +16,6 @@ public class AccessEntity extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "volume_id", nullable = false)
-    private DirectoryEntity directory;
+    private DirectoryEntity volume;
 
 }

@@ -34,8 +34,6 @@ minio:
 jwt:
     secret: ${JWT_SECRET}
 
-tink:
-    secret: ${TINK_SECRET}
 
 logging:
     level:
