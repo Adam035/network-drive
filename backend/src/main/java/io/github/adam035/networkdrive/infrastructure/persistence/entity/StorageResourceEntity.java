@@ -20,6 +20,10 @@ public abstract class StorageResourceEntity extends BaseEntity {
 
     private Long size;
 
+    @Version
+    @Column(columnDefinition = "bigint default 0", nullable = false)
+    private Long revision;
+
     @JoinColumn(name = "parent_id")
     private String parentId;
 

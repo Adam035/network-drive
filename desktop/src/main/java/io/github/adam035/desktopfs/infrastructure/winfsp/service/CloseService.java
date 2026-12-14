@@ -27,7 +27,11 @@ public class CloseService {
         }
 
         try {
-            temporaryFileService.close(openFileState);
+            var retainedPath = temporaryFileService.close(openFileState);
+
+            if (retainedPath != null) {
+                log.error("Unsynchronized file {} retained at {}", openFileState.getPath(), retainedPath);
+            }
         } catch (IOException e) {
             log.error("Cannot close staging file {}", openFileState.getPath(), e);
         }

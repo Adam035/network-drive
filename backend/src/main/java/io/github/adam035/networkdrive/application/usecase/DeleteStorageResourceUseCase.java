@@ -62,15 +62,11 @@ public class DeleteStorageResourceUseCase {
 
     @Transactional
     protected void deleteFiles(List<File> files) {
-        List<String> storageKeys = files.stream()
-                .map(File::getStorageKey)
-                .toList();
-
         List<String> ids = files.stream()
                 .map(File::getId)
                 .toList();
 
-        storagePort.deleteFiles(storageKeys);
+        files.forEach(file -> storagePort.deleteFileChunks(file.getStorageKey()));
         fileRepository.deleteAllById(ids);
     }
 

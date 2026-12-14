@@ -8,12 +8,13 @@ spring:
 
 network-drive:
     base-url: ${NETWORK_DRIVE_BASE_URL}
+    login-page-url: ${NETWORK_DRIVE_LOGIN_PAGE_URL}
 
     cache:
         storage-resources:
-            expire-after-write: ${STORAGE_RESOURCES_EXPIRE_AFTER_WRITE}
-            maximum-size: ${STORAGE_RESOURCES_MAXIMUM_SIZE}
+            expire-after-write: ${STORAGE_RESOURCES_EXPIRE_AFTER_WRITE:60}
+            maximum-size: ${STORAGE_RESOURCES_MAXIMUM_SIZE:10000}
 
         directory-listings:
-            expire-after-write: ${DIRECTORY_LISTINGS_EXPIRE_AFTER_WRITE}
-            maximum-size: ${DIRECTORY_LISTINGS_MAXIMUM_SIZE}
+            expire-after-write: ${DIRECTORY_LISTINGS_EXPIRE_AFTER_WRITE:60}
+            maximum-size: ${DIRECTORY_LISTINGS_MAXIMUM_SIZE:10000}

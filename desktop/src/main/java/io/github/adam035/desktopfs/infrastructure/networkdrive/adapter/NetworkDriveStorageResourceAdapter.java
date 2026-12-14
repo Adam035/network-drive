@@ -7,7 +7,6 @@ import io.github.adam035.desktopfs.domain.model.StorageResource;
 import io.github.adam035.desktopfs.infrastructure.networkdrive.dto.MoveStorageResourceRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -23,7 +22,6 @@ public class NetworkDriveStorageResourceAdapter implements StorageResourcePort, 
     private final RestClient networkDriveClient;
 
     @Override
-    @Cacheable(cacheNames = "storageResources", key = "#path", unless = "#result == null")
     public Optional<StorageResource> getStorageResource(String path) {
         String authToken = authSession.getAccessToken()
                 .orElseThrow(() -> new IllegalStateException("Access token is not available"));

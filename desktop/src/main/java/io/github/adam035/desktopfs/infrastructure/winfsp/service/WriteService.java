@@ -4,6 +4,7 @@ import com.github.jnrwinfspteam.jnrwinfsp.api.*;
 import io.github.adam035.desktopfs.domain.model.OpenFileState;
 import io.github.adam035.desktopfs.domain.service.FileContentService;
 import io.github.adam035.desktopfs.domain.service.TemporaryFileService;
+import io.github.adam035.desktopfs.application.service.FileEncryptionService;
 import io.github.adam035.desktopfs.infrastructure.winfsp.mapper.FileInfoMapper;
 import io.github.adam035.desktopfs.domain.registry.OpenFileStateRegistry;
 import jnr.ffi.Pointer;
@@ -56,9 +57,9 @@ public class WriteService {
                 long newFileSize = Math.max(resource.getSize(), endOffset);
                 long newAllocationSize = allocationSize(newFileSize);
 
-                if (openFileState.getTemporaryFile() == null) {
-                    fileContentService.ensureLoaded(openFileState, volumeLabel);
-                }
+                long oldSize = resource.getSize();
+                long dirtyStart = Math.min(offset, oldSize);
+                fileContentService.ensureLoaded(openFileState, dirtyStart, endOffset - dirtyStart, volumeLabel);
 
                 byte[] bytes = new byte[bytesToWrite];
                 buffer.get(0, bytes, 0, bytesToWrite);
@@ -66,11 +67,13 @@ public class WriteService {
                 openFileState.setSynchronized(false);
                 temporaryFileService.write(openFileState, offset, bytes);
 
+                markDirty(openFileState, dirtyStart, endOffset);
+
                 resource.setSize(newFileSize);
                 openFileState.setAllocationSize(Math.max(openFileState.getAllocationSize(), newAllocationSize));
 
                 return new WriteResult(bytesToWrite, fileInfoMapper.toFileInfo(openFileState));
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
                 log.error("Cannot write {} at {}", openFileState.getPath(), offset, e);
                 throw new NTStatusException(0xC0000185); // STATUS_IO_DEVICE_ERROR
             }
@@ -95,13 +98,27 @@ public class WriteService {
                         : newSize != resource.getSize();
 
                 if (contentChanges) {
-                    if (openFileState.getTemporaryFile() == null) {
-                        fileContentService.ensureLoaded(openFileState, volumeLabel);
+                    long oldSize = resource.getSize();
+
+                    if (newSize > oldSize) {
+                        fileContentService.ensureLoaded(openFileState, oldSize, newSize - oldSize, volumeLabel);
+                        markDirty(openFileState, oldSize, newSize);
+                    } else if (newSize > 0 && newSize % FileEncryptionService.CHUNK_SIZE != 0) {
+                        long lastStart = (newSize / FileEncryptionService.CHUNK_SIZE)
+                                * FileEncryptionService.CHUNK_SIZE;
+                        fileContentService.ensureLoaded(openFileState, lastStart, newSize - lastStart, volumeLabel);
+                        openFileState.getDirtyChunks().add(newSize / FileEncryptionService.CHUNK_SIZE);
                     }
 
                     openFileState.setSynchronized(false);
                     temporaryFileService.setLength(openFileState, newSize);
                     resource.setSize(newSize);
+                    if (newSize < oldSize) {
+                        openFileState.setPreservedSize(Math.min(openFileState.getPreservedSize(), newSize));
+                    }
+                    long retainedChunks = (newSize + FileEncryptionService.CHUNK_SIZE - 1)
+                            / FileEncryptionService.CHUNK_SIZE;
+                    openFileState.getLoadedChunks().removeIf(index -> index >= retainedChunks);
                 }
 
                 openFileState.setAllocationSize(setAllocationSize
@@ -122,5 +139,18 @@ public class WriteService {
         }
 
         return ((size + ALLOCATION_UNIT - 1) / ALLOCATION_UNIT) * ALLOCATION_UNIT;
+    }
+
+    private void markDirty(OpenFileState state, long start, long end) {
+        if (start >= end) {
+            return;
+        }
+
+        long first = start / FileEncryptionService.CHUNK_SIZE;
+        long last = (end - 1) / FileEncryptionService.CHUNK_SIZE;
+
+        for (long index = first; index <= last; index++) {
+            state.getDirtyChunks().add(index);
+        }
     }
 }

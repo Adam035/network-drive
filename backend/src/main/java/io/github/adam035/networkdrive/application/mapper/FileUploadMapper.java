@@ -12,7 +12,9 @@ public interface FileUploadMapper {
 
     @Mapping(target = "id", expression = "java(java.util.UUID.randomUUID().toString())")
     @Mapping(target = "name", source = "fileUploadCommand.path", qualifiedByName = "pathToName")
-    @Mapping(target = "size", expression = "java((long) fileUploadCommand.bytes().length)")
+    @Mapping(target = "size", constant = "0L")
+    @Mapping(target = "revision", ignore = true)
+    @Mapping(target = "chunkKeys", ignore = true)
     @Mapping(target = "path", source = "fileUploadCommand.path")
     @Mapping(target = "parentId", ignore = true)
     @Mapping(target = "owner", source = "owner")

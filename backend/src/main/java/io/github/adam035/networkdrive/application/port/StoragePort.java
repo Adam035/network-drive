@@ -1,18 +1,19 @@
 package io.github.adam035.networkdrive.application.port;
 
-import io.github.adam035.networkdrive.domain.model.File;
-
-import java.io.InputStream;
 import java.util.List;
 
 public interface StoragePort {
 
-    void uploadFile(File file, byte[] bytes);
+    void uploadChunk(String storageKey, byte[] bytes);
 
-    byte[] downloadFile(String storageKey, Long offset, Long length);
+    byte[] downloadChunk(String storageKey);
+
+    long getChunkSize(String storageKey);
 
     void deleteFile(String storageKey);
 
     void deleteFiles(List<String> storageKeys);
+
+    void deleteFileChunks(String storageKeyPrefix);
 
 }

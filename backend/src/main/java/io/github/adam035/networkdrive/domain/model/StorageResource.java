@@ -20,6 +20,8 @@ public abstract class StorageResource {
 
     private Long size;
 
+    private Long revision;
+
     private String parentId;
 
     private User owner;

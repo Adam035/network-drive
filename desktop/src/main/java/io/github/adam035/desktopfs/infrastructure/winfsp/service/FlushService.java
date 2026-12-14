@@ -31,7 +31,7 @@ public class FlushService {
             synchronizationService.synchronize(openFileState, volumeLabel);
 
             return fileInfoMapper.toFileInfo(openFileState);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             throw new NTStatusException(0xC0000185); // STATUS_IO_DEVICE_ERROR
         }
 
