@@ -22,7 +22,7 @@ public class RecoveryKeyDbRepository implements RecoveryKeyRepository {
 
     @Override
     public RecoveryKey save(RecoveryKey recoveryKey) {
-        return recoveryKeyMapper.mapToModel(recoveryKeyJpaRepository.save(recoveryKeyMapper.mapToEntity(recoveryKey)));
+        return recoveryKeyMapper.mapToModel(recoveryKeyJpaRepository.saveAndFlush(recoveryKeyMapper.mapToEntity(recoveryKey)));
     }
 
     @Override

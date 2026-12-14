@@ -3,7 +3,10 @@ package io.github.adam035.networkdrive.infrastructure.persistence.repository;
 import io.github.adam035.networkdrive.domain.model.DeviceEnrollmentRequest;
 import io.github.adam035.networkdrive.domain.repository.DeviceEnrollmentRequestRepository;
 import io.github.adam035.networkdrive.infrastructure.persistence.entity.DeviceEnrollmentRequestEntity;
+import io.github.adam035.networkdrive.infrastructure.persistence.entity.DeviceEntity;
+import io.github.adam035.networkdrive.infrastructure.persistence.entity.DirectoryEntity;
 import io.github.adam035.networkdrive.infrastructure.persistence.mapper.DeviceEnrollmentRequestMapper;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,9 +21,13 @@ public class DeviceEnrollmentRequestDbRepository implements DeviceEnrollmentRequ
 
     private final DeviceEnrollmentRequestMapper deviceEnrollmentRequestMapper;
 
+    private final EntityManager entityManager;
+
     @Override
     public DeviceEnrollmentRequest save(DeviceEnrollmentRequest deviceEnrollmentRequest) {
         DeviceEnrollmentRequestEntity entity = deviceEnrollmentRequestMapper.mapToEntity(deviceEnrollmentRequest);
+        entity.setDevice(entityManager.getReference(DeviceEntity.class, deviceEnrollmentRequest.getDevice().getId()));
+        entity.setVolume(entityManager.getReference(DirectoryEntity.class, deviceEnrollmentRequest.getVolume().getId()));
         DeviceEnrollmentRequestEntity savedEntity = deviceEnrollmentRequestJpaRepository.save(entity);
         return deviceEnrollmentRequestMapper.mapToModel(savedEntity);
     }

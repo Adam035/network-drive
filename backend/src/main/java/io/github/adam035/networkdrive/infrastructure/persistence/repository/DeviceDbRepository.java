@@ -22,7 +22,7 @@ public class DeviceDbRepository implements DeviceRepository {
 
     @Override
     public Device save(Device device) {
-        return deviceMapper.mapToModel(deviceJpaRepository.save(deviceMapper.mapToEntity(device)));
+        return deviceMapper.mapToModel(deviceJpaRepository.saveAndFlush(deviceMapper.mapToEntity(device)));
     }
 
     @Override

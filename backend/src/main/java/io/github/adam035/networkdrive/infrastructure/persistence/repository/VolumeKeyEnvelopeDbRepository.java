@@ -7,6 +7,11 @@ import io.github.adam035.networkdrive.domain.repository.VolumeKeyEnvelopeReposit
 import io.github.adam035.networkdrive.infrastructure.persistence.mapper.DeviceMapper;
 import io.github.adam035.networkdrive.infrastructure.persistence.mapper.DirectoryMapper;
 import io.github.adam035.networkdrive.infrastructure.persistence.mapper.VolumeKeyEnvelopeMapper;
+import io.github.adam035.networkdrive.infrastructure.persistence.entity.DeviceEntity;
+import io.github.adam035.networkdrive.infrastructure.persistence.entity.DirectoryEntity;
+import io.github.adam035.networkdrive.infrastructure.persistence.entity.RecoveryKeyEntity;
+import io.github.adam035.networkdrive.infrastructure.persistence.entity.VolumeKeyEnvelopeEntity;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,10 +29,23 @@ public class VolumeKeyEnvelopeDbRepository implements VolumeKeyEnvelopeRepositor
 
     private final DeviceMapper deviceMapper;
 
+    private final EntityManager entityManager;
+
     @Override
     public VolumeKeyEnvelope save(VolumeKeyEnvelope volumeKeyEnvelope) {
+        VolumeKeyEnvelopeEntity entity = volumeKeyEnvelopeMapper.mapToEntity(volumeKeyEnvelope);
+        entity.setVolume(entityManager.getReference(DirectoryEntity.class, volumeKeyEnvelope.getVolume().getId()));
+
+        if (volumeKeyEnvelope.getDevice() != null) {
+            entity.setDevice(entityManager.getReference(DeviceEntity.class, volumeKeyEnvelope.getDevice().getId()));
+        }
+
+        if (volumeKeyEnvelope.getRecoveryKey() != null) {
+            entity.setRecoveryKey(entityManager.getReference(RecoveryKeyEntity.class, volumeKeyEnvelope.getRecoveryKey().getId()));
+        }
+
         return volumeKeyEnvelopeMapper.mapToModel(
-                volumeKeyEnvelopeJpaRepository.save(volumeKeyEnvelopeMapper.mapToEntity(volumeKeyEnvelope))
+                volumeKeyEnvelopeJpaRepository.save(entity)
         );
     }
 
