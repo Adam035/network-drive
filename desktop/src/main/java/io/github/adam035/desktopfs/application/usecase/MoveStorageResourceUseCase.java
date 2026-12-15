@@ -3,10 +3,12 @@ package io.github.adam035.desktopfs.application.usecase;
 import io.github.adam035.desktopfs.application.port.PathPort;
 import io.github.adam035.desktopfs.application.port.StorageResourcePort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class MoveStorageResourceUseCase {
 
     private final StorageResourcePort storageResourcePort;
@@ -19,6 +21,7 @@ public class MoveStorageResourceUseCase {
                 pathPort.normalizePath(newPath, volumeLabel),
                 replaceIfExists
         );
+        log.info("Moved storage resource from {} to {} on volume {}", oldPath, newPath, volumeLabel);
     }
 
 }

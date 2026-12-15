@@ -65,6 +65,7 @@ public class CreateService {
             state.setAllocationSize(allocationSize);
         }
         openFileStateRegistry.register(handle, state);
+        log.info("Created {} {} on volume {}", resource.getType(), path, volumeLabel);
         return new OpenResult(handle, fileInfoMapper.toFileInfo(state));
     }
 

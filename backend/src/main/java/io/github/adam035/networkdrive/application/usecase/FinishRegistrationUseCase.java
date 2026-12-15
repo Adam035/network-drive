@@ -75,6 +75,7 @@ public class FinishRegistrationUseCase {
         Credential credential = credentialMapper.mapToCredential(id, registrationResult);
 
         userService.registerUser(id, user, credential);
+        log.info("Registered user {} with initial volume", id);
     }
 
 }

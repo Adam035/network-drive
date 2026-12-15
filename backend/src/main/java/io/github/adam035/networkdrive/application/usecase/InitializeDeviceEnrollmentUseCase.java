@@ -12,6 +12,7 @@ import io.github.adam035.networkdrive.domain.model.*;
 import io.github.adam035.networkdrive.domain.service.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -22,6 +23,7 @@ import static io.github.adam035.networkdrive.application.dto.DeviceEnrollmentRes
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class InitializeDeviceEnrollmentUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
@@ -54,12 +56,14 @@ public class InitializeDeviceEnrollmentUseCase {
 
         if (directoryService.hasVolumeKey(volume)) {
             deviceService.createDeviceEnrollmentRequest(device, volume);
+            log.info("Device {} enrollment {} for volume {}", device.getId(), PENDING, volume.getId());
             return new DeviceEnrollmentResult(device.getId(), null, PENDING);
         }
 
         byte[] recoveryCode = generateRandomBytes(32);
         createRecoveryKey(user, volume, device, recoveryCode);
         String recoveryCodeBase64 = Base64.getUrlEncoder().encodeToString(recoveryCode);
+        log.info("Device {} enrollment {} for volume {}", device.getId(), COMPLETED, volume.getId());
 
         return new DeviceEnrollmentResult(device.getId(), recoveryCodeBase64, COMPLETED);
     }

@@ -35,6 +35,7 @@ public class MinioStorageAdapter implements StoragePort {
             );
             log.info("File chunk ({} B) uploaded to MinIO with storage key {}", bytes.length, storageKey);
         } catch (Exception e) {
+            log.error("Cannot upload file chunk {} to MinIO", storageKey, e);
             throw new IllegalStateException("File chunk upload failed", e);
         }
     }
@@ -51,6 +52,7 @@ public class MinioStorageAdapter implements StoragePort {
                 return fileContent.readAllBytes();
             }
         } catch (Exception e) {
+            log.error("Cannot download file chunk {} from MinIO", storageKey, e);
             throw new IllegalStateException("File chunk download failed", e);
         }
     }
@@ -65,6 +67,7 @@ public class MinioStorageAdapter implements StoragePort {
                             .build()
             ).size();
         } catch (Exception e) {
+            log.error("Cannot read size of file chunk {} from MinIO", storageKey, e);
             throw new IllegalStateException("File chunk is not available", e);
         }
     }
@@ -80,7 +83,7 @@ public class MinioStorageAdapter implements StoragePort {
             );
             log.info("File with storage key {} deleted successfully from MinIO", storageKey);
         } catch (Exception e) {
-            log.error(e.getMessage());
+            log.error("Cannot delete file {} from MinIO", storageKey, e);
         }
     }
 
@@ -125,6 +128,7 @@ public class MinioStorageAdapter implements StoragePort {
                 storageKeys.add(result.get().objectName());
             }
         } catch (Exception e) {
+            log.error("Cannot list file chunks for prefix {} in MinIO", storageKeyPrefix, e);
             throw new IllegalStateException("Could not list file chunks", e);
         }
 

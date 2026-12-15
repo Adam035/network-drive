@@ -72,7 +72,9 @@ public class UploadFileUseCase {
 
         File file = fileUploadMapper.mapToModel(command, user);
         directoryService.addStorageResource(parent, file);
-        return fileRepository.save(file);
+        File saved = fileRepository.save(file);
+        log.info("Created file {} in directory {}", saved.getId(), parent.getId());
+        return saved;
     }
 
     public String uploadChunk(String fileId, long index, byte[] encryptedChunk) {
@@ -86,6 +88,7 @@ public class UploadFileUseCase {
 
         String storageKey = file.getStorageKey().concat("/").concat(UUID.randomUUID().toString());
         storagePort.uploadChunk(storageKey, encryptedChunk);
+        log.debug("Uploaded encrypted chunk {} for file {} with size {}", index, fileId, encryptedChunk.length);
         return storageKey;
     }
 
@@ -116,7 +119,10 @@ public class UploadFileUseCase {
 
             long plaintextLength = Math.min(CHUNK_SIZE, command.size() - index * CHUNK_SIZE);
 
-            if (storagePort.getChunkSize(storageKey) != plaintextLength + CHUNK_OVERHEAD) {
+            long actualSize = storagePort.getChunkSize(storageKey);
+            if (actualSize != plaintextLength + CHUNK_OVERHEAD) {
+                log.warn("Invalid encrypted chunk size for file {} at index {}: expected {}, actual {}",
+                        fileId, index, plaintextLength + CHUNK_OVERHEAD, actualSize);
                 throw new IllegalArgumentException("Invalid encrypted file chunk size");
             }
 
@@ -169,6 +175,8 @@ public class UploadFileUseCase {
             });
         }
 
+        log.info("Committed file {} with size {}, revision {} and {} replaced chunks",
+                fileId, command.size(), saved.getRevision(), command.chunkKeys().size());
         return saved;
     }
 

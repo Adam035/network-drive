@@ -9,10 +9,12 @@ import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.StorageResourceRepository;
 import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class UpdateSecurityDescriptorUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
@@ -34,6 +36,7 @@ public class UpdateSecurityDescriptorUseCase {
 
         storageResource.setSecurityDescriptor(securityDescriptor);
         storageResourceRepository.save(storageResource);
+        log.info("Updated security descriptor for storage resource {}", storageResource.getId());
     }
 
 }
