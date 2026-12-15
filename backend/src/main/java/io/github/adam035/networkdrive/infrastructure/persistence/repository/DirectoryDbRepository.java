@@ -3,7 +3,9 @@ package io.github.adam035.networkdrive.infrastructure.persistence.repository;
 import io.github.adam035.networkdrive.domain.model.Directory;
 import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
 import io.github.adam035.networkdrive.infrastructure.persistence.entity.DirectoryEntity;
+import io.github.adam035.networkdrive.infrastructure.persistence.entity.UserEntity;
 import io.github.adam035.networkdrive.infrastructure.persistence.mapper.DirectoryMapper;
+import jakarta.persistence.EntityManager;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,9 +20,12 @@ class DirectoryDbRepository implements DirectoryRepository {
 
     private final DirectoryMapper directoryMapper;
 
+    private final EntityManager entityManager;
+
     @Override
     public Directory save(Directory directory) {
         DirectoryEntity directoryEntity = directoryMapper.mapToEntity(directory);
+        directoryEntity.setOwner(entityManager.getReference(UserEntity.class, directory.getOwner().getId()));
         return directoryMapper.mapToModel(directoryJpaRepository.save(directoryEntity));
     }
 
