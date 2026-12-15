@@ -4,24 +4,26 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.yubico.webauthn.RegistrationResult;
 import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
 import com.yubico.webauthn.exception.RegistrationFailedException;
-import io.github.adam035.networkdrive.application.mapper.CredentialMapper;
 import io.github.adam035.networkdrive.application.dto.FinishRegistrationCommand;
 import io.github.adam035.networkdrive.application.dto.FinishRegistrationResult;
-import io.github.adam035.networkdrive.application.port.JwtPort;
+import io.github.adam035.networkdrive.application.dto.KeyPair;
 import io.github.adam035.networkdrive.application.exception.InvalidJwtException;
 import io.github.adam035.networkdrive.application.exception.RegistrationException;
-import io.github.adam035.networkdrive.application.port.RegistrationPort;
+import io.github.adam035.networkdrive.application.mapper.CredentialMapper;
+import io.github.adam035.networkdrive.application.port.*;
+import io.github.adam035.networkdrive.domain.model.Credential;
 import io.github.adam035.networkdrive.domain.model.Directory;
+import io.github.adam035.networkdrive.domain.model.RecoveryKey;
 import io.github.adam035.networkdrive.domain.model.User;
-import io.github.adam035.networkdrive.domain.repository.CredentialRepository;
-import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
-import io.github.adam035.networkdrive.domain.repository.UserRepository;
-import io.github.adam035.networkdrive.domain.service.DirectoryService;
+import io.github.adam035.networkdrive.domain.service.RecoveryKeyService;
+import io.github.adam035.networkdrive.domain.service.UserService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
 
 @Slf4j
 @Service
@@ -34,13 +36,7 @@ public class FinishRegistrationUseCase {
 
     private final CredentialMapper credentialMapper;
 
-    private final UserRepository userRepository;
-
-    private final CredentialRepository credentialRepository;
-
-    private final DirectoryService directoryService;
-
-    private final DirectoryRepository directoryRepository;
+    private final UserService userService;
 
     public FinishRegistrationResult finishRegistration(FinishRegistrationCommand finishRegistrationCommand) {
         log.info("Finishing registration");
@@ -60,13 +56,7 @@ public class FinishRegistrationUseCase {
                     registrationRequest, finishRegistrationCommand.publicKeyCredential()
             );
 
-            user.setId(new String(registrationRequest.getUser().getId().getBytes(), StandardCharsets.UTF_8));
-
-            userRepository.save(user);
-            credentialRepository.save(credentialMapper.mapToCredential(user.getId(), registrationResult));
-
-            Directory rootDirectory = directoryService.createDirectory(String.format("/%s", user.getUsername()), null, user);
-            directoryRepository.save(rootDirectory);
+            createUser(user, registrationRequest, registrationResult);
 
             return new FinishRegistrationResult(
                     String.format("%s has been registered successfully", user.getUsername())
@@ -74,6 +64,17 @@ public class FinishRegistrationUseCase {
         } catch (RegistrationFailedException | JsonProcessingException e) {
             throw new RegistrationException("Failed to finish registration flow");
         }
+    }
+
+    private void createUser(
+            User user,
+            PublicKeyCredentialCreationOptions registrationRequest,
+            RegistrationResult registrationResult
+    ) {
+        String id = new String(registrationRequest.getUser().getId().getBytes(), StandardCharsets.UTF_8);
+        Credential credential = credentialMapper.mapToCredential(id, registrationResult);
+
+        userService.registerUser(id, user, credential);
     }
 
 }

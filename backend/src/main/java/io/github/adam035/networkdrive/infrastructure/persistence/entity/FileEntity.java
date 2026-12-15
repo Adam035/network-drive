@@ -5,6 +5,10 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.time.Instant;
+
 @Getter
 @Setter
 @Entity
@@ -18,5 +22,14 @@ public class FileEntity extends StorageResourceEntity {
 
     // TODO: @Column(nullable = false)
     private String checksum;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "file_chunks", joinColumns = @JoinColumn(name = "file_id"))
+    @MapKeyColumn(name = "chunk_index")
+    @Column(name = "storage_key", nullable = false)
+    private Map<Long, String> chunkKeys = new HashMap<>();
+
+    @Column(name = "content_updated_at")
+    private Instant contentUpdatedAt;
 
 }

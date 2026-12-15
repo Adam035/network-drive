@@ -22,7 +22,7 @@ public class FileDbRepository implements FileRepository {
     @Override
     public File save(File file) {
         FileEntity fileEntity = fileMapper.mapToEntity(file);
-        return fileMapper.mapToModel(fileJpaRepository.save(fileEntity));
+        return fileMapper.mapToModel(fileJpaRepository.saveAndFlush(fileEntity));
     }
 
     @Override

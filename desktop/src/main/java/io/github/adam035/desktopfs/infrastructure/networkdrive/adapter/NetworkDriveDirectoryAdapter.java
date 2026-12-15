@@ -20,7 +20,7 @@ public class NetworkDriveDirectoryAdapter implements DirectoryPort {
     private final RestClient networkDriveClient;
 
     @Override
-    @CacheEvict(cacheNames = "directoryListings", key = "#path.substring(0, #path.lastIndexOf('/'))")
+    @CacheEvict(cacheNames = {"storageResources", "directoryListings"}, allEntries = true)
     public Directory createDirectory(String path) {
         String authToken = authSession.getAccessToken()
                 .orElseThrow(() -> new IllegalStateException("Access token is not available"));
@@ -34,7 +34,7 @@ public class NetworkDriveDirectoryAdapter implements DirectoryPort {
     }
 
     @Override
-    @Cacheable(cacheNames = "directoryListings", key = "#path")
+    @Cacheable(cacheNames = "directoryListings", key = "{#path, @authSession.getAccessToken().orElseThrow()}")
     public ReadDirectoryResult readDirectory(String path) {
         String authToken = authSession.getAccessToken()
                 .orElseThrow(() -> new IllegalStateException("Access token is not available"));

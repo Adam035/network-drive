@@ -5,6 +5,7 @@ import io.github.adam035.desktopfs.application.usecase.DownloadFileUseCase;
 import io.github.adam035.desktopfs.domain.model.OpenFileState;
 import io.github.adam035.desktopfs.domain.registry.OpenFileStateRegistry;
 import io.github.adam035.desktopfs.domain.service.TemporaryFileService;
+import io.github.adam035.desktopfs.domain.service.FileContentService;
 import jnr.ffi.Pointer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,8 @@ public class ReadService {
 
     private final TemporaryFileService temporaryFileService;
 
+    private final FileContentService fileContentService;
+
     private final DownloadFileUseCase downloadFileUseCase;
 
     public long read(
@@ -36,31 +39,38 @@ public class ReadService {
             throw new NTStatusException(0xC000000D);
         }
 
-        long size = openFileState.getStorageResource().getSize();
+        synchronized (openFileState) {
+            long size = openFileState.getStorageResource().getSize();
 
-        if (length == 0 || offset >= size) {
-            return 0;
-        }
-
-        int count = (int) Math.min(length, size - offset);
-
-        try {
-            byte[] bytes = openFileState.getTemporaryFile() != null
-                    ? temporaryFileService.read(openFileState, offset, count)
-                    : downloadFileUseCase.downloadFile(openFileState.getPath(), offset, count, volumeLabel);
-
-            if (bytes == null || bytes.length == 0) {
-                throw new IOException("No data returned before end of file");
+            if (length == 0 || offset >= size) {
+                return 0;
             }
 
-            int readBytesLength = Math.min(count, bytes.length);
+            int count = (int) Math.min(length, size - offset);
 
-            buffer.put(0, bytes, 0, readBytesLength);
+            try {
+                byte[] bytes;
 
-            return readBytesLength;
-        } catch (IOException | RuntimeException e) {
-            log.error("Cannot read {} at {}", openFileState.getPath(), offset, e);
-            throw new NTStatusException(0xC0000185);
+                if (openFileState.getTemporaryFile() != null) {
+                    fileContentService.ensureLoaded(openFileState, offset, count, volumeLabel);
+                    bytes = temporaryFileService.read(openFileState, offset, count);
+                } else {
+                    bytes = downloadFileUseCase.downloadFile(openFileState.getStorageResource(), offset, count, volumeLabel);
+                }
+
+                if (bytes == null || bytes.length == 0) {
+                    throw new IOException("No data returned before end of file");
+                }
+
+                int readBytesLength = Math.min(count, bytes.length);
+
+                buffer.put(0, bytes, 0, readBytesLength);
+
+                return readBytesLength;
+            } catch (IOException | RuntimeException e) {
+                log.error("Cannot read {} at {}", openFileState.getPath(), offset, e);
+                throw new NTStatusException(0xC0000185);
+            }
         }
     }
 }

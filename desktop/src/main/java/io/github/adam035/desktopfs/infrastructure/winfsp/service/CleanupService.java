@@ -29,10 +29,12 @@ public class CleanupService {
 
             if (flags.contains(CleanupFlags.DELETE)) {
                 deleteStorageResourceUseCase.deleteStorageResource(openFileState.getPath(), volumeLabel);
+                openFileState.setSynchronized(true);
+                return;
             }
 
             synchronizationService.synchronize(openFileState, volumeLabel);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             log.error("Cannot cleanup {}", ctx.getFileHandle(), e);
         }
     }

@@ -28,6 +28,18 @@ public class CacheConfiguration {
     @Value("${network-drive.cache.directory-listings.maximum-size}")
     private long directoryListingsMaximumSize;
 
+    @Value("${network-drive.cache.volume-key-envelopes.expire-after-write}")
+    private long volumeKeyEnvelopesExpireAfterWrite;
+
+    @Value("${network-drive.cache.volume-key-envelopes.maximum-size}")
+    private long volumeKeyEnvelopesMaximumSize;
+
+    @Value("${network-drive.cache.file-chunks.expire-after-write}")
+    private long fileChunksExpireAfterWrite;
+
+    @Value("${network-drive.cache.file-chunks.maximum-size}")
+    private long fileChunksMaximumSize;
+
     @Bean
     public CacheManager cacheManager() {
         SimpleCacheManager cacheManager = new SimpleCacheManager();
@@ -48,7 +60,23 @@ public class CacheConfiguration {
                         .build()
         );
 
-        cacheManager.setCaches(List.of(storageResources, directoryListings));
+        CaffeineCache volumeKeyEnvelopes = new CaffeineCache(
+                "volumeKeyEnvelopes",
+                Caffeine.newBuilder()
+                        .expireAfterWrite(Duration.ofSeconds(volumeKeyEnvelopesExpireAfterWrite))
+                        .maximumSize(volumeKeyEnvelopesMaximumSize)
+                        .build()
+        );
+
+        CaffeineCache fileChunks = new CaffeineCache(
+                "fileChunks",
+                Caffeine.newBuilder()
+                        .expireAfterWrite(Duration.ofSeconds(fileChunksExpireAfterWrite))
+                        .maximumSize(fileChunksMaximumSize)
+                        .build()
+        );
+
+        cacheManager.setCaches(List.of(storageResources, directoryListings, volumeKeyEnvelopes, fileChunks));
 
         return cacheManager;
     }

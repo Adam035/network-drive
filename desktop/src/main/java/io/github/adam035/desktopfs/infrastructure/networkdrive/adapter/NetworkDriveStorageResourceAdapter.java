@@ -23,7 +23,7 @@ public class NetworkDriveStorageResourceAdapter implements StorageResourcePort, 
     private final RestClient networkDriveClient;
 
     @Override
-    @Cacheable(cacheNames = "storageResources", key = "#path", unless = "#result == null")
+    @Cacheable(cacheNames = "storageResources", key = "{#path, @authSession.getAccessToken().orElseThrow()}")
     public Optional<StorageResource> getStorageResource(String path) {
         String authToken = authSession.getAccessToken()
                 .orElseThrow(() -> new IllegalStateException("Access token is not available"));
@@ -42,7 +42,7 @@ public class NetworkDriveStorageResourceAdapter implements StorageResourcePort, 
     }
 
     @Override
-    @CacheEvict(cacheNames = {"storageResources", "directoryListings"}, allEntries = true)
+    @CacheEvict(cacheNames = {"storageResources", "directoryListings", "fileChunks"}, allEntries = true)
     public void moveStorageResource(String oldPath, String newPath, boolean replaceIfExists) {
         String authToken = authSession.getAccessToken()
                 .orElseThrow(() -> new IllegalStateException("Access token is not available"));
@@ -56,7 +56,7 @@ public class NetworkDriveStorageResourceAdapter implements StorageResourcePort, 
     }
 
     @Override
-    @CacheEvict(cacheNames = {"storageResources", "directoryListings"}, allEntries = true)
+    @CacheEvict(cacheNames = {"storageResources", "directoryListings", "fileChunks"}, allEntries = true)
     public void deleteStorageResource(String path) {
         String authToken = authSession.getAccessToken()
                 .orElseThrow(() -> new IllegalStateException("Access token is not available"));
@@ -69,6 +69,7 @@ public class NetworkDriveStorageResourceAdapter implements StorageResourcePort, 
     }
 
     @Override
+    @CacheEvict(cacheNames = "storageResources", allEntries = true)
     public void updateSecurityDescriptor(String path, byte[] securityDescriptor) {
         String authToken = authSession.getAccessToken()
                 .orElseThrow(() -> new IllegalStateException("Access token is not available"));

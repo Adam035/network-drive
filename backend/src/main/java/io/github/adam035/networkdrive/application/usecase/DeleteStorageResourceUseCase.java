@@ -12,7 +12,7 @@ import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
 import io.github.adam035.networkdrive.domain.repository.FileRepository;
 import io.github.adam035.networkdrive.domain.repository.StorageResourceRepository;
-import io.github.adam035.networkdrive.domain.service.StorageResourceAccessService;
+import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +35,7 @@ public class DeleteStorageResourceUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
 
-    private final StorageResourceAccessService storageResourceAccessService;
+    private final AccessService accessService;
 
     @Transactional
     public void deleteStorageResource(String path) {
@@ -45,7 +45,7 @@ public class DeleteStorageResourceUseCase {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
 
-        if (!storageResourceAccessService.canAccess(storageResource, user)) {
+        if (!accessService.canAccess(storageResource, user)) {
             throw new UnauthorizedException();
         }
 
@@ -62,15 +62,11 @@ public class DeleteStorageResourceUseCase {
 
     @Transactional
     protected void deleteFiles(List<File> files) {
-        List<String> storageKeys = files.stream()
-                .map(File::getStorageKey)
-                .toList();
-
         List<String> ids = files.stream()
                 .map(File::getId)
                 .toList();
 
-        storagePort.deleteFiles(storageKeys);
+        files.forEach(file -> storagePort.deleteFileChunks(file.getStorageKey()));
         fileRepository.deleteAllById(ids);
     }
 

@@ -71,7 +71,7 @@ public class TemporaryFileService {
         return bytes;
     }
 
-    public synchronized void close(OpenFileState openFileState) throws IOException {
+    public synchronized Path close(OpenFileState openFileState) throws IOException {
         RandomAccessFile file = openFileState.getTemporaryFile();
 
         if (file != null) {
@@ -81,10 +81,12 @@ public class TemporaryFileService {
 
         Path temporaryPath = temporaryPaths.get(openFileState);
 
-        if (temporaryPath != null) {
+        if (temporaryPath != null && openFileState.isSynchronized()) {
             Files.deleteIfExists(temporaryPath);
             temporaryPaths.remove(openFileState);
         }
+
+        return openFileState.isSynchronized() ? null : temporaryPath;
     }
 
     private RandomAccessFile openTemporaryFile(OpenFileState openFileState) throws IOException {

@@ -1,10 +1,10 @@
 package io.github.adam035.networkdrive.infrastructure.minio.adapter;
 
 import io.github.adam035.networkdrive.application.port.StoragePort;
-import io.github.adam035.networkdrive.domain.model.File;
 import io.minio.*;
 import io.minio.messages.DeleteError;
 import io.minio.messages.DeleteObject;
+import io.minio.messages.Item;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.List;
+import java.util.ArrayList;
 
 @Slf4j
 @Service
@@ -23,46 +24,48 @@ public class MinioStorageAdapter implements StoragePort {
     private final String bucket;
 
     @Override
-    public void uploadFile(File file, byte[] bytes) {
+    public void uploadChunk(String storageKey, byte[] bytes) {
         try {
             minioClient.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucket)
-                            .object(file.getStorageKey())
+                            .object(storageKey)
                             .stream(new ByteArrayInputStream(bytes), bytes.length, -1)
                             .build()
             );
-            log.info(
-                    "File {} ({} B) uploaded successfully to MinIO with storage key {}",
-                    file.getName(),
-                    bytes.length,
-                    file.getStorageKey()
-            );
+            log.info("File chunk ({} B) uploaded to MinIO with storage key {}", bytes.length, storageKey);
         } catch (Exception e) {
-            log.error(e.getMessage());
+            throw new IllegalStateException("File chunk upload failed", e);
         }
     }
 
     @Override
-    public byte[] downloadFile(String storageKey, Long offset, Long length) {
+    public byte[] downloadChunk(String storageKey) {
         try {
-             InputStream fileContent = minioClient.getObject(
+             try (InputStream fileContent = minioClient.getObject(
                     GetObjectArgs.builder()
                             .bucket(bucket)
                             .object(storageKey)
-                            .offset(offset)
-                            .length(length)
                             .build()
-            );
-            log.info(
-                    "Successfully downloaded file with storage key {} (offset={}, length={})",
-                    storageKey, offset, length
-            );
-
-            return fileContent.readAllBytes();
+            )) {
+                return fileContent.readAllBytes();
+            }
         } catch (Exception e) {
-            log.error(e.getMessage());
-            return null;
+            throw new IllegalStateException("File chunk download failed", e);
+        }
+    }
+
+    @Override
+    public long getChunkSize(String storageKey) {
+        try {
+            return minioClient.statObject(
+                    StatObjectArgs.builder()
+                            .bucket(bucket)
+                            .object(storageKey)
+                            .build()
+            ).size();
+        } catch (Exception e) {
+            throw new IllegalStateException("File chunk is not available", e);
         }
     }
 
@@ -82,6 +85,10 @@ public class MinioStorageAdapter implements StoragePort {
     }
 
     public void deleteFiles(List<String> storageKeys) {
+        if (storageKeys.isEmpty()) {
+            return;
+        }
+
         List<DeleteObject> deleteObjects = storageKeys.stream()
                 .map(DeleteObject::new)
                 .toList();
@@ -101,6 +108,27 @@ public class MinioStorageAdapter implements StoragePort {
                     }
                 });
 
+    }
+
+    @Override
+    public void deleteFileChunks(String storageKeyPrefix) {
+        List<String> storageKeys = new ArrayList<>();
+
+        try {
+            for (Result<Item> result : minioClient.listObjects(
+                    ListObjectsArgs.builder()
+                            .bucket(bucket)
+                            .prefix(storageKeyPrefix.concat("/"))
+                            .recursive(true)
+                            .build()
+            )) {
+                storageKeys.add(result.get().objectName());
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not list file chunks", e);
+        }
+
+        deleteFiles(storageKeys);
     }
 
 }

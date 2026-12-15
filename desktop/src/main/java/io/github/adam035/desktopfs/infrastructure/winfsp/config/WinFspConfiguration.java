@@ -10,7 +10,6 @@ public class WinFspConfiguration {
     @Bean
     public MountOptions winFspMountOptions() {
         return new MountOptions()
-                .setDebug(true)
                 .setCase(MountOptions.CaseOption.CASE_SENSITIVE)
                 .setSectorSize(512)
                 .setSectorsPerAllocationUnit(1)

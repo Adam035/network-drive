@@ -8,44 +8,59 @@ import io.github.adam035.networkdrive.domain.exception.UserDoesNotExist;
 import io.github.adam035.networkdrive.domain.model.File;
 import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.FileRepository;
-import io.github.adam035.networkdrive.domain.service.StorageResourceAccessService;
+import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
-import org.bouncycastle.util.Arrays;
 import org.springframework.stereotype.Component;
+import org.springframework.dao.OptimisticLockingFailureException;
+
+import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
 public class DownloadFileUseCase {
 
+    private static final int CHUNK_SIZE = 1024 * 1024;
+
     private final AuthUserExtractorPort authUserExtractorPort;
 
-    private final StorageResourceAccessService storageResourceAccessService;
+    private final AccessService accessService;
 
     private final FileRepository fileRepository;
 
     private final StoragePort storagePort;
 
-    public byte[] downloadFile(String path, Long offset, Long length) {
+    public byte[] downloadFileChunk(String fileId, long index, Long expectedRevision) {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
+        File file = fileRepository.findById(fileId)
+                .orElseThrow(() -> new StorageResourceNotFoundException(fileId));
 
-        File file = fileRepository.findByPath(path)
-                .orElseThrow(() -> new StorageResourceNotFoundException(path));
-
-        if (!storageResourceAccessService.canAccess(file, user)) {
+        if (!accessService.canAccess(file, user)) {
             throw new UnauthorizedException();
         }
 
-        offset = offset != null ? offset : 0;
-        length = length != null ? length : file.getSize() - offset;
-
-        byte[] bytes = storagePort.downloadFile(file.getStorageKey(), offset, length);
-
-        if (bytes == null) {
-            bytes = new byte[0];
+        if (!Objects.equals(file.getRevision(), expectedRevision)) {
+            throw new OptimisticLockingFailureException("File has changed on another device");
         }
 
-        return Arrays.copyOf(bytes, (int) Math.min(length, file.getSize()));
+        if (index < 0 || index >= (file.getSize() + CHUNK_SIZE - 1) / CHUNK_SIZE) {
+            throw new IllegalArgumentException("Invalid file chunk index");
+        }
+
+        String storageKey = file.getChunkKeys().get(index);
+
+        if (storageKey == null) {
+            throw new IllegalStateException("Encrypted file chunk is not available");
+        }
+
+        byte[] bytes = storagePort.downloadChunk(storageKey);
+        long plaintextLength = Math.min(CHUNK_SIZE, file.getSize() - index * CHUNK_SIZE);
+
+        if (bytes == null || bytes.length != plaintextLength + 28) {
+            throw new IllegalStateException("Incomplete encrypted file chunk");
+        }
+
+        return bytes;
     }
 
 }
