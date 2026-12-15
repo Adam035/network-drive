@@ -22,7 +22,7 @@ public class AccessService {
 
     public boolean canAccess(StorageResource storageResource, User user) {
         Directory volume = directoryService.getVolume(storageResource);
-        boolean result = accessRepository.findByUserAndVolume(user, volume).isPresent();
+        boolean result = accessRepository.existsByUserIdAndVolumeId(user.getId(), volume.getId());
 
         log.info("User {} can access storage resource {}: {}", user.getId(), storageResource.getId(), result);
 

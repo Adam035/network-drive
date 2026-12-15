@@ -7,7 +7,9 @@ import lombok.EqualsAndHashCode;
 
 @Data
 @Entity
-@Table(name = "volume_key_envelopes")
+@Table(name = "volume_key_envelopes", indexes = @Index(
+        name = "idx_volume_key_envelopes_volume_device_status", columnList = "volume_id, device_id, status"
+))
 @EqualsAndHashCode(callSuper = true)
 public class VolumeKeyEnvelopeEntity extends BaseEntity {
 

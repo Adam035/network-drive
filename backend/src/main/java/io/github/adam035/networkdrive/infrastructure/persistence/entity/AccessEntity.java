@@ -6,7 +6,9 @@ import lombok.EqualsAndHashCode;
 
 @Data
 @Entity
-@Table(name = "accesses")
+@Table(name = "accesses", indexes = @Index(
+        name = "idx_accesses_user_volume", columnList = "user_id, volume_id", unique = true
+))
 @EqualsAndHashCode(callSuper = true)
 public class AccessEntity extends BaseEntity {
 

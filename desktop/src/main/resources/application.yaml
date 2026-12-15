@@ -12,9 +12,17 @@ network-drive:
 
     cache:
         storage-resources:
-            expire-after-write: ${STORAGE_RESOURCES_EXPIRE_AFTER_WRITE:60}
+            expire-after-write: ${STORAGE_RESOURCES_EXPIRE_AFTER_WRITE:3}
             maximum-size: ${STORAGE_RESOURCES_MAXIMUM_SIZE:10000}
 
         directory-listings:
-            expire-after-write: ${DIRECTORY_LISTINGS_EXPIRE_AFTER_WRITE:60}
+            expire-after-write: ${DIRECTORY_LISTINGS_EXPIRE_AFTER_WRITE:3}
             maximum-size: ${DIRECTORY_LISTINGS_MAXIMUM_SIZE:10000}
+
+        volume-key-envelopes:
+            expire-after-write: ${VOLUME_KEY_ENVELOPES_EXPIRE_AFTER_WRITE:30}
+            maximum-size: ${VOLUME_KEY_ENVELOPES_MAXIMUM_SIZE:100}
+
+        file-chunks:
+            expire-after-write: ${FILE_CHUNKS_EXPIRE_AFTER_WRITE:5}
+            maximum-size: ${FILE_CHUNKS_MAXIMUM_SIZE:32}

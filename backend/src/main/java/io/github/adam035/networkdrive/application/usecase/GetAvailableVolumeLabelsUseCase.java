@@ -23,14 +23,10 @@ public class GetAvailableVolumeLabelsUseCase {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
 
-        Set<String> availableVolumeLabels = accessService.getAllAccesses(user).stream()
+        return accessService.getAllAccesses(user).stream()
                 .map(Access::getVolume)
                 .map(volume -> volume.getName())
                 .collect(Collectors.toSet());
-
-        availableVolumeLabels.add(user.getUsername());
-
-        return availableVolumeLabels;
     }
 
 }

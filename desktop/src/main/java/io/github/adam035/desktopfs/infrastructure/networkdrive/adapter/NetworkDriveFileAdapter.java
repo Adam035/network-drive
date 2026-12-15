@@ -8,6 +8,7 @@ import io.github.adam035.desktopfs.infrastructure.networkdrive.dto.FileUploadReq
 import io.github.adam035.desktopfs.infrastructure.networkdrive.dto.UploadChunkResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -34,6 +35,7 @@ public class NetworkDriveFileAdapter implements FilePort {
     }
 
     @Override
+    @Cacheable(cacheNames = "fileChunks", key = "{#fileId, #index, #expectedRevision, @authSession.getAccessToken().orElseThrow()}", unless = "#result == null")
     public byte[] downloadChunk(String fileId, long index, Long expectedRevision) {
         return networkDriveClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -59,7 +61,7 @@ public class NetworkDriveFileAdapter implements FilePort {
     }
 
     @Override
-    @CacheEvict(cacheNames = {"storageResources", "directoryListings"}, allEntries = true)
+    @CacheEvict(cacheNames = {"storageResources", "directoryListings", "fileChunks"}, allEntries = true)
     public StorageResource commitChunks(String fileId, long size, Long expectedRevision, Map<Long, String> chunkKeys) {
         return networkDriveClient.post()
                 .uri("/files/".concat(fileId).concat("/chunks/commit"))

@@ -10,7 +10,9 @@ import java.time.Instant;
 @Getter
 @Setter
 @Entity
-@Table(name = "device_enrollment_requests")
+@Table(name = "device_enrollment_requests", indexes = @Index(
+        name = "idx_device_enrollment_requests_status_volume", columnList = "status, volume_id"
+))
 public class DeviceEnrollmentRequestEntity extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
