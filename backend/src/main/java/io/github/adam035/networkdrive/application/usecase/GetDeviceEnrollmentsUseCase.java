@@ -11,6 +11,7 @@ import io.github.adam035.networkdrive.domain.repository.DeviceRepository;
 import io.github.adam035.networkdrive.domain.service.DeviceService;
 import io.github.adam035.networkdrive.domain.service.VolumeKeyEnvelopeService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class GetDeviceEnrollmentsUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
@@ -55,6 +57,9 @@ public class GetDeviceEnrollmentsUseCase {
                     )));
         }
 
+        if (!tasks.isEmpty()) {
+            log.info("Found {} pending enrollment tasks for device {}", tasks.size(), deviceId);
+        }
         return tasks;
     }
 

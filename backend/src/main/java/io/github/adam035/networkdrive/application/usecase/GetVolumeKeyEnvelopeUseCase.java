@@ -13,12 +13,14 @@ import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
 import io.github.adam035.networkdrive.domain.service.AccessService;
 import io.github.adam035.networkdrive.domain.service.VolumeKeyEnvelopeService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Base64;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class GetVolumeKeyEnvelopeUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
@@ -50,11 +52,13 @@ public class GetVolumeKeyEnvelopeUseCase {
             throw new UnauthorizedException();
         }
 
-        return volumeKeyEnvelopeService.findActiveForDevice(volume, device)
+        VolumeKeyEnvelopeResult result = volumeKeyEnvelopeService.findActiveForDevice(volume, device)
                 .map(envelope -> new VolumeKeyEnvelopeResult(
                         Base64.getUrlEncoder().encodeToString(envelope.getEncryptedKey())
                 ))
                 .orElseThrow(() -> new IllegalStateException("No active volume key envelope for device"));
+        log.info("Provided volume key envelope for device {} and volume {}", deviceId, volume.getId());
+        return result;
     }
 
 }

@@ -52,6 +52,7 @@ public class FinishLoginUseCase {
                     .map(User::getId)
                     .orElseThrow(UserDoesNotExist::new);
 
+            log.info("User {} logged in", userId);
             return new FinishLoginResult(
                     authTokenPort.generateAuthTokens(userId),
                     String.format("%s logged in successfully", assertionResult.getUsername())

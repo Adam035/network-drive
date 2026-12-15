@@ -54,6 +54,7 @@ public class MoveStorageResourceUseCase {
 
         if (oldParentPath.equals(newParentPath)) {
             renameStorageResource(storageResource, newPath);
+            log.info("Renamed storage resource {} from {} to {}", storageResource.getId(), oldPath, newPath);
             return;
         }
 
@@ -90,6 +91,7 @@ public class MoveStorageResourceUseCase {
         directoryService.addStorageResource(newParent, storageResource);
 
         storageResourceRepository.save(storageResource);
+        log.info("Moved storage resource {} from {} to {}", storageResource.getId(), oldPath, newPath);
     }
 
     private void renameStorageResource(StorageResource storageResource, String newPath) {

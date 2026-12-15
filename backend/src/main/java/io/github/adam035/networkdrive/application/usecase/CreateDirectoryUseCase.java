@@ -11,10 +11,12 @@ import io.github.adam035.networkdrive.domain.repository.DirectoryRepository;
 import io.github.adam035.networkdrive.domain.service.DirectoryService;
 import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class CreateDirectoryUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
@@ -40,7 +42,9 @@ public class CreateDirectoryUseCase {
             throw new UnauthorizedException();
         }
 
-        return directoryRepository.save(directoryService.createDirectory(path, parentDirectory, user));
+        Directory saved = directoryRepository.save(directoryService.createDirectory(path, parentDirectory, user));
+        log.info("Created directory {} in parent {}", saved.getId(), parentDirectory.getId());
+        return saved;
     }
 
 }

@@ -25,7 +25,9 @@ public class RotateTokensUseCase {
             throw new InvalidJwtException();
         }
 
-        return authTokenPort.generateAuthTokens(userId);
+        AuthTokensResult tokens = authTokenPort.generateAuthTokens(userId);
+        log.info("Rotated authentication tokens for user {}", userId);
+        return tokens;
     }
 
 }

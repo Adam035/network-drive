@@ -10,6 +10,7 @@ import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.repository.FileRepository;
 import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.dao.OptimisticLockingFailureException;
 
@@ -17,6 +18,7 @@ import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class DownloadFileUseCase {
 
     private static final int CHUNK_SIZE = 1024 * 1024;
@@ -57,9 +59,11 @@ public class DownloadFileUseCase {
         long plaintextLength = Math.min(CHUNK_SIZE, file.getSize() - index * CHUNK_SIZE);
 
         if (bytes == null || bytes.length != plaintextLength + 28) {
+            log.warn("Incomplete encrypted chunk {} for file {}", index, fileId);
             throw new IllegalStateException("Incomplete encrypted file chunk");
         }
 
+        log.debug("Downloaded encrypted chunk {} for file {} with size {}", index, fileId, bytes.length);
         return bytes;
     }
 

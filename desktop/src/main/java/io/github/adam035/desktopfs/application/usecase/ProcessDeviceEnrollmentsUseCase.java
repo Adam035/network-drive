@@ -59,6 +59,7 @@ public class ProcessDeviceEnrollmentsUseCase {
                                 task.newDevicePublicKey()
                         );
                         deviceEnrollmentPort.completeDeviceEnrollment(deviceId, task.requestId(), encryptedVolumeKey);
+                        log.info("Completed device enrollment request {}", task.requestId());
                     } finally {
                         Arrays.fill(volumeKey, (byte) 0);
                     }

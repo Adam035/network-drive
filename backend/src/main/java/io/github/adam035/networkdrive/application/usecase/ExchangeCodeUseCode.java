@@ -7,6 +7,7 @@ import io.github.adam035.networkdrive.application.exception.AuthorizationExcepti
 import io.github.adam035.networkdrive.application.port.AuthTokenPort;
 import io.github.adam035.networkdrive.application.port.AuthorizationCodeStorePort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -15,6 +16,7 @@ import java.util.Base64;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class ExchangeCodeUseCode {
 
     private final AuthorizationCodeStorePort authorizationCodeStorePort;
@@ -33,7 +35,9 @@ public class ExchangeCodeUseCode {
             throw new AuthorizationException("");
         }
 
-        return authTokenPort.generateAuthTokens(oAuth2Attempt.userId());
+        AuthTokensResult tokens = authTokenPort.generateAuthTokens(oAuth2Attempt.userId());
+        log.info("Exchanged desktop authorization code for user {}", oAuth2Attempt.userId());
+        return tokens;
     }
 
     private boolean verifyCode(String codeChallenge, String codeVerifier) {

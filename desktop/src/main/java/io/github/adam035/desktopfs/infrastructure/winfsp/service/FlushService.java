@@ -6,6 +6,7 @@ import io.github.adam035.desktopfs.domain.service.FileSynchronizationService;
 import io.github.adam035.desktopfs.infrastructure.winfsp.mapper.FileInfoMapper;
 import io.github.adam035.desktopfs.domain.registry.OpenFileStateRegistry;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -13,9 +14,11 @@ import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class FlushService {
 
     private final OpenFileStateRegistry openFileStateRegistry;
+
     private final FileInfoMapper fileInfoMapper;
 
     private final FileSynchronizationService synchronizationService;
@@ -32,6 +35,8 @@ public class FlushService {
 
             return fileInfoMapper.toFileInfo(openFileState);
         } catch (IOException | RuntimeException e) {
+            log.error("Cannot flush volume {} and file handle {}", volumeLabel,
+                    openContext == null ? null : openContext.getFileHandle(), e);
             throw new NTStatusException(0xC0000185); // STATUS_IO_DEVICE_ERROR
         }
 

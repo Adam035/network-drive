@@ -5,6 +5,7 @@ import io.github.adam035.desktopfs.application.usecase.UploadFileUseCase;
 import io.github.adam035.desktopfs.domain.model.OpenFileState;
 import io.github.adam035.desktopfs.domain.model.StorageResource;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.TreeSet;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class FileSynchronizationService {
 
     private final TemporaryFileService temporaryFileService;
@@ -35,6 +37,8 @@ public class FileSynchronizationService {
 
             long chunkCount = (size + FileEncryptionService.CHUNK_SIZE - 1) / FileEncryptionService.CHUNK_SIZE;
             Map<Long, String> replacements = new HashMap<>();
+            log.debug("Synchronizing file {} at revision {} with size {} and {} dirty chunks",
+                    state.getStorageResource().getId(), state.getRevision(), size, state.getDirtyChunks().size());
 
             for (long index : new TreeSet<>(state.getDirtyChunks())) {
                 if (index >= chunkCount) {
@@ -64,6 +68,7 @@ public class FileSynchronizationService {
                 }
 
                 replacements.put(index, storageKey);
+                log.debug("Uploaded chunk {} for file {}", index, state.getStorageResource().getId());
             }
 
             StorageResource committed = uploadFileUseCase.commitChunks(
@@ -80,6 +85,8 @@ public class FileSynchronizationService {
             state.getStorageResource().setRevision(committed.getRevision());
             state.getDirtyChunks().clear();
             state.setSynchronized(true);
+            log.info("Synchronized file {} at revision {} with size {} and {} replaced chunks",
+                    state.getStorageResource().getId(), committed.getRevision(), size, replacements.size());
         }
     }
 

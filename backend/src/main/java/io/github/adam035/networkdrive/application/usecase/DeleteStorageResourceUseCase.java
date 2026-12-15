@@ -14,6 +14,7 @@ import io.github.adam035.networkdrive.domain.repository.FileRepository;
 import io.github.adam035.networkdrive.domain.repository.StorageResourceRepository;
 import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import static io.github.adam035.networkdrive.domain.model.StorageResource.Type.F
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class DeleteStorageResourceUseCase {
 
     private final StorageResourceRepository storageResourceRepository;
@@ -51,13 +53,19 @@ public class DeleteStorageResourceUseCase {
 
         if (storageResource.getType().equals(FILE)) {
             fileRepository.findById(storageResource.getId())
-                    .ifPresent(file -> deleteFiles(List.of(file)));
+                    .ifPresent(file -> {
+                        deleteFiles(List.of(file));
+                        log.info("Deleted file {}", file.getId());
+                    });
 
             return;
         }
 
         directoryRepository.findById(storageResource.getId())
-                .ifPresent(this::deleteDirectory);
+                .ifPresent(directory -> {
+                    deleteDirectory(directory);
+                    log.info("Deleted directory {}", directory.getId());
+                });
     }
 
     @Transactional

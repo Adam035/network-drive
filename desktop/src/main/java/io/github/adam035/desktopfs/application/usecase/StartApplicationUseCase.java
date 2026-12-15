@@ -4,6 +4,7 @@ import io.github.adam035.desktopfs.application.auth.AuthSession;
 import io.github.adam035.desktopfs.application.port.*;
 import io.github.adam035.desktopfs.domain.service.VolumeService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -14,9 +15,11 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class StartApplicationUseCase {
 
     private final ConfigurableApplicationContext context;
@@ -40,6 +43,7 @@ public class StartApplicationUseCase {
     private final DeviceRegistrationPort deviceRegistrationPort;
 
     public void startApplication() {
+        log.info("Starting desktop application");
         Optional<URI> callback = applicationArguments.getNonOptionArgs().stream()
                 .filter(arg -> arg.startsWith("network-drive:"))
                 .map(URI::create)
@@ -62,15 +66,18 @@ public class StartApplicationUseCase {
                 );
 
         if (secureStorePort.get("device-id").isEmpty()) {
+            log.info("Registering this device");
             deviceRegistrationPort.registerDevice();
+            log.info("Device registration completed");
         }
 
         mountVolumes();
     }
 
     private void mountVolumes() {
-        volumePort.getAvailableVolumeLabels()
-                .forEach(volumeLabel -> mountPort.mountVolume(volumeLabel, volumeService.chooseVolumePath()));
+        Set<String> volumeLabels = volumePort.getAvailableVolumeLabels();
+        log.info("Found {} accessible volumes", volumeLabels.size());
+        volumeLabels.forEach(volumeLabel -> mountPort.mountVolume(volumeLabel, volumeService.chooseVolumePath()));
     }
 
     private void exit() {

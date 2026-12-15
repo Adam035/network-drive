@@ -18,12 +18,14 @@ import io.github.adam035.networkdrive.domain.service.DirectoryService;
 import io.github.adam035.networkdrive.domain.service.VolumeKeyEnvelopeService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import static io.github.adam035.networkdrive.application.dto.DeviceEnrollmentResult.Status.COMPLETED;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class CompleteDeviceEnrollmentUseCase {
 
     private final AuthUserExtractorPort authUserExtractorPort;
@@ -75,8 +77,10 @@ public class CompleteDeviceEnrollmentUseCase {
         }
 
         deviceService.enroll(request, encryptedVolumeKey);
+        String deviceId = request.getDevice().getId();
+        log.info("Completed enrollment request {} for device {}", requestId, deviceId);
 
-        return new DeviceEnrollmentResult(request.getDevice().getId(), null, COMPLETED);
+        return new DeviceEnrollmentResult(deviceId, null, COMPLETED);
     }
 
 }

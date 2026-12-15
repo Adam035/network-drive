@@ -9,6 +9,7 @@ import io.github.adam035.networkdrive.application.port.AuthUserExtractorPort;
 import io.github.adam035.networkdrive.application.port.AuthorizationCodeStorePort;
 import io.github.adam035.networkdrive.domain.exception.UserDoesNotExist;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -19,6 +20,7 @@ import static io.github.adam035.networkdrive.application.enumerate.CodeChallenge
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class AuthorizeDesktopUseCase {
 
     private final SecureRandom secureRandom;
@@ -38,6 +40,7 @@ public class AuthorizeDesktopUseCase {
                         user -> {
                             OAuth2Attempt oAuth2Attempt = oAuth2AttemptMapper.mapToOAuth2Attempt(oAuth2Command, user.getId());
                             authorizationCodeStorePort.put(code, oAuth2Attempt);
+                            log.info("Authorized desktop login attempt for user {}", user.getId());
                         },
                         UserDoesNotExist::new
                 );
