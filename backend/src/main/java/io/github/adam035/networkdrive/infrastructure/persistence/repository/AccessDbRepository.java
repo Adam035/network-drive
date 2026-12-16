@@ -47,4 +47,9 @@ public class AccessDbRepository implements AccessRepository {
                 .toList();
     }
 
+    @Override
+    public void deleteByUserIdAndVolumeId(String userId, String volumeId) {
+        accessJpaRepository.deleteByUser_IdAndVolume_Id(userId, volumeId);
+    }
+
 }

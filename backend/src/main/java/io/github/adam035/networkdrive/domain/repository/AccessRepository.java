@@ -13,4 +13,6 @@ public interface AccessRepository {
 
     Collection<Access> findAllByUser(User user);
 
+    void deleteByUserIdAndVolumeId(String userId, String volumeId);
+
 }

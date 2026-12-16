@@ -45,6 +45,13 @@ public class MoveStorageResourceUseCase {
         StorageResource storageResource = storageResourceRepository.findByPath(oldPath)
                 .orElseThrow(() -> new StorageResourceNotFoundException(oldPath));
 
+        User user = authUserExtractorPort.extractUser()
+                .orElseThrow(UserDoesNotExist::new);
+
+        if (!accessService.canAccess(storageResource, user)) {
+            throw new UnauthorizedException();
+        }
+
         if (oldPath.equals(newPath)) {
             return;
         }
@@ -68,11 +75,7 @@ public class MoveStorageResourceUseCase {
         Directory newParent = directoryRepository.findByPath(newParentPath)
                 .orElseThrow(() -> new StorageResourceNotFoundException(newParentPath));
 
-        User user = authUserExtractorPort.extractUser()
-                .orElseThrow(UserDoesNotExist::new);
-
-        boolean canMove = accessService.canAccess(storageResource, user)
-                && accessService.canAccess(oldParent, user)
+        boolean canMove = accessService.canAccess(oldParent, user)
                 && accessService.canAccess(newParent, user);
 
         if (!canMove) {

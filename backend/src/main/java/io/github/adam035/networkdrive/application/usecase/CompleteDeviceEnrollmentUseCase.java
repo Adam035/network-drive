@@ -67,6 +67,10 @@ public class CompleteDeviceEnrollmentUseCase {
             throw new UnauthorizedException();
         }
 
+        if (!accessService.canAccess(request.getVolume(), request.getDevice().getUser())) {
+            throw new UnauthorizedException();
+        }
+
         if (!directoryService.isVolume(request.getVolume())) {
             throw new DirectoryIsNotVolumeException(request.getVolume().getId());
         }

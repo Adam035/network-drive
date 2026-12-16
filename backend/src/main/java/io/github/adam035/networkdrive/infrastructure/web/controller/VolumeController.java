@@ -5,7 +5,10 @@ import io.github.adam035.networkdrive.application.dto.VolumeKeyEnvelopeResult;
 import io.github.adam035.networkdrive.application.usecase.GetAvailableVolumeLabelsUseCase;
 import io.github.adam035.networkdrive.application.usecase.GetVolumeUseCase;
 import io.github.adam035.networkdrive.application.usecase.GetVolumeKeyEnvelopeUseCase;
+import io.github.adam035.networkdrive.application.usecase.GrantVolumeAccessUseCase;
+import io.github.adam035.networkdrive.application.usecase.RevokeVolumeAccessUseCase;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
@@ -20,6 +23,22 @@ public class VolumeController {
     private final GetAvailableVolumeLabelsUseCase getAvailableVolumeLabelsUseCase;
 
     private final GetVolumeKeyEnvelopeUseCase getVolumeKeyEnvelopeUseCase;
+
+    private final GrantVolumeAccessUseCase grantVolumeAccessUseCase;
+
+    private final RevokeVolumeAccessUseCase revokeVolumeAccessUseCase;
+
+    @PostMapping("/{volumeLabel}/access/{userId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void grantVolumeAccess(@PathVariable String volumeLabel, @PathVariable String userId) {
+        grantVolumeAccessUseCase.grantVolumeAccess(volumeLabel, userId);
+    }
+
+    @DeleteMapping("/{volumeLabel}/access/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void revokeVolumeAccess(@PathVariable String volumeLabel, @PathVariable String userId) {
+        revokeVolumeAccessUseCase.revokeVolumeAccess(volumeLabel, userId);
+    }
 
     @GetMapping("/{volumeLabel}/key-envelope")
     public VolumeKeyEnvelopeResult getVolumeKeyEnvelope(

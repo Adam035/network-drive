@@ -17,4 +17,8 @@ public interface DeviceEnrollmentRequestRepository {
             DeviceEnrollmentRequest.Status status
     );
 
+    Optional<DeviceEnrollmentRequest> findPendingForDeviceAndVolume(String deviceId, String volumeId);
+
+    void cancelPendingForUser(String userId, String volumeId);
+
 }

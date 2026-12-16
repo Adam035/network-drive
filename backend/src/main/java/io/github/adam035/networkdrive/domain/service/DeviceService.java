@@ -56,10 +56,38 @@ public class DeviceService {
         return deviceEnrollmentRequestRepository.save(deviceEnrollmentRequest);
     }
 
+    public void requestEnrollmentIfNeeded(Device device, Directory volume) {
+        if (volumeKeyEnvelopeService.findActiveForDevice(volume, device).isPresent()) {
+            return;
+        }
+
+        deviceEnrollmentRequestRepository.findPendingForDeviceAndVolume(device.getId(), volume.getId())
+                .ifPresentOrElse(request -> {
+                    if (!request.getExpiresAt().isAfter(clock.instant())) {
+                        request.setExpiresAt(clock.instant().plus(TTL));
+                        deviceEnrollmentRequestRepository.save(request);
+                    }
+                }, () -> createDeviceEnrollmentRequest(device, volume));
+    }
+
+    public Collection<Device> getDevices(User user) {
+        return deviceRepository.findAllByUserId(user.getId());
+    }
+
+    public void cancelPendingEnrollments(User user, Directory volume) {
+        deviceEnrollmentRequestRepository.cancelPendingForUser(user.getId(), volume.getId());
+    }
+
     public Collection<DeviceEnrollmentRequest> getPendingRequests(User user) {
         Instant now = clock.instant();
         return deviceEnrollmentRequestRepository.findAccessibleVolumes(user.getId(), PENDING).stream()
-                .filter(request -> request.getExpiresAt().isAfter(now))
+                .map(request -> {
+                    if (!request.getExpiresAt().isAfter(now)) {
+                        request.setExpiresAt(now.plus(TTL));
+                        return deviceEnrollmentRequestRepository.save(request);
+                    }
+                    return request;
+                })
                 .toList();
     }
 

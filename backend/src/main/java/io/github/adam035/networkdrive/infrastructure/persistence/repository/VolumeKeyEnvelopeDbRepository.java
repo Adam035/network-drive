@@ -17,6 +17,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
+import static io.github.adam035.networkdrive.domain.model.VolumeKeyEnvelope.Status.ACTIVE;
+import static io.github.adam035.networkdrive.domain.model.VolumeKeyEnvelope.Status.RETIRED;
+
 @Component
 @RequiredArgsConstructor
 public class VolumeKeyEnvelopeDbRepository implements VolumeKeyEnvelopeRepository {
@@ -65,6 +68,11 @@ public class VolumeKeyEnvelopeDbRepository implements VolumeKeyEnvelopeRepositor
                 deviceMapper.mapToEntity(device),
                 status
         ).map(volumeKeyEnvelopeMapper::mapToModel);
+    }
+
+    @Override
+    public void retireActiveForUser(String userId, String volumeId) {
+        volumeKeyEnvelopeJpaRepository.retireActiveForUser(userId, volumeId, ACTIVE, RETIRED);
     }
 
 }
