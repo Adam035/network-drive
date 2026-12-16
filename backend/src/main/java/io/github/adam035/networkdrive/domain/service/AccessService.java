@@ -33,6 +33,10 @@ public class AccessService {
         return accessRepository.findAllByUser(user);
     }
 
+    public Collection<Access> getAllAccesses(Directory volume) {
+        return accessRepository.findAllByVolume(volume);
+    }
+
     public void grantAccess(User user, Directory volume) {
         if (accessRepository.existsByUserIdAndVolumeId(user.getId(), volume.getId())) {
             return;

@@ -37,6 +37,26 @@ public class GrantVolumeAccessUseCase {
 
     @Transactional
     public void grantVolumeAccess(String volumeLabel, String userId) {
+        Directory volume = getOwnedVolume(volumeLabel);
+        User recipient = userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+        grantAccess(volume, recipient);
+    }
+
+    @Transactional
+    public void grantVolumeAccessByUsername(String volumeLabel, String username) {
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("Username is required");
+        }
+
+        Directory volume = getOwnedVolume(volumeLabel);
+        String normalizedUsername = username.trim();
+        User recipient = userRepository.findByUsername(normalizedUsername)
+                .orElseThrow(() -> new UserNotFoundException(normalizedUsername));
+        grantAccess(volume, recipient);
+    }
+
+    private Directory getOwnedVolume(String volumeLabel) {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
 
@@ -52,10 +72,11 @@ public class GrantVolumeAccessUseCase {
             throw new UnauthorizedException();
         }
 
-        User recipient = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
+        return volume;
+    }
 
-        if (recipient.getId().equals(user.getId())) {
+    private void grantAccess(Directory volume, User recipient) {
+        if (recipient.getId().equals(volume.getOwner().getId())) {
             return;
         }
 
