@@ -54,26 +54,32 @@ export const UserDetailsPanel = () => {
             </div>
             <div className="divider my-2"></div>
             <div className="space-y-3">
-                <fieldset className="fieldset">
-                    <legend className="fieldset-legend">Username</legend>
-                    <input
-                        name="username"
-                        className="input input-bordered input-sm"
-                        value={userForm.username}
-                        disabled={!isEditing}
-                        onChange={handleChange}
-                    />
-                </fieldset>
-                <fieldset className="fieldset">
-                    <legend className="fieldset-legend">e-mail</legend>
-                    <input
-                        name="email"
-                        className="input input-bordered input-sm"
-                        value={userForm.email}
-                        disabled={!isEditing}
-                        onChange={handleChange}
-                    />
-                </fieldset>
+                <label className="flex h-8 items-center gap-3">
+                    <span className="w-20 shrink-0 text-sm font-medium">Username</span>
+                    {isEditing ? (
+                        <input
+                            name="username"
+                            className="input input-bordered input-sm min-w-0 flex-1 [--font-size:0.875rem]"
+                            value={userForm.username}
+                            onChange={handleChange}
+                        />
+                    ) : (
+                        <span className="min-w-0 flex-1 truncate pl-[calc(0.75rem+var(--border))] text-sm opacity-70" title={userDetails.username}>{userDetails.username}</span>
+                    )}
+                </label>
+                <label className="flex h-8 items-center gap-3">
+                    <span className="w-20 shrink-0 text-sm font-medium">e-mail</span>
+                    {isEditing ? (
+                        <input
+                            name="email"
+                            className="input input-bordered input-sm min-w-0 flex-1 [--font-size:0.875rem]"
+                            value={userForm.email}
+                            onChange={handleChange}
+                        />
+                    ) : (
+                        <span className="min-w-0 flex-1 truncate pl-[calc(0.75rem+var(--border))] text-sm opacity-70" title={userDetails.email}>{userDetails.email}</span>
+                    )}
+                </label>
             </div>
 
             <div className="card-actions justify-end mt-4">

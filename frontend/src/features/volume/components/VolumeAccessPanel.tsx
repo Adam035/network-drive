@@ -99,7 +99,7 @@ export const VolumeAccessPanel = () => {
     };
 
     return (
-        <section className="space-y-4 min-w-0" aria-label="Volume access">
+        <section className="space-y-4 min-w-0 lg:max-h-[56.25cqw] lg:overflow-y-auto" aria-label="Volume access">
             <h2 className="text-2xl font-semibold">Volume access</h2>
 
             {error && <div role="alert" className="alert alert-error"><span>{error}</span></div>}
@@ -138,16 +138,16 @@ export const VolumeAccessPanel = () => {
                         )}
 
                         {ownVolumeLabel && (
-                            <form className="join join-vertical" onSubmit={event => void handleGrant(event)}>
+                            <form className="join w-full" onSubmit={event => void handleGrant(event)}>
                                 <input
-                                    className="input input-bordered join-item w-full"
+                                    className="input input-bordered join-item min-w-0 flex-1"
                                     aria-label="Username to share with"
                                     placeholder="Username"
                                     value={username}
                                     onChange={event => setUsername(event.target.value)}
                                     required
                                 />
-                                <button className="btn btn-primary join-item" type="submit" disabled={busy || !username.trim()}>
+                                <button className="btn btn-primary join-item shrink-0" type="submit" disabled={busy || !username.trim()}>
                                     Share
                                 </button>
                             </form>
@@ -169,7 +169,7 @@ export const VolumeAccessPanel = () => {
                                 {volumes.map(volume => (
                                     <li className="list-row" key={volume.volumeLabel}>
                                         <div>
-                                            <div className="font-medium">{volume.volumeLabel}</div>
+                                            <div className="font-medium">/{volume.volumeLabel}</div>
                                             <div className="text-sm opacity-70">Owned by {volume.ownerUsername}</div>
                                         </div>
                                         {volume.owner ? (
@@ -178,8 +178,8 @@ export const VolumeAccessPanel = () => {
                                             <button
                                                 type="button"
                                                 className="btn btn-ghost btn-square btn-sm"
-                                                aria-label={`Leave volume ${volume.volumeLabel}`}
-                                                title={`Leave volume ${volume.volumeLabel}`}
+                                                aria-label={`Leave volume /${volume.volumeLabel}`}
+                                                title={`Leave volume /${volume.volumeLabel}`}
                                                 disabled={busy}
                                                 onClick={() => handleLeave(volume.volumeLabel)}
                                             >
