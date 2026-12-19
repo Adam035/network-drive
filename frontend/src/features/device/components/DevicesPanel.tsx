@@ -19,7 +19,7 @@ export const DevicesPanel = () => {
     }, [accessToken]);
 
     return (
-        <section className="card bg-base-200 border border-base-300 shadow-sm" aria-label="Devices">
+        <section className="card bg-base-200 border border-base-300 shadow-sm min-w-0" aria-label="Devices">
             <div className="card-body">
                 <h2 className="card-title">Your devices</h2>
                 <p className="text-sm opacity-70">Devices registered to your account.</p>

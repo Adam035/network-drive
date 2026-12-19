@@ -54,26 +54,26 @@ export const UserDetailsPanel = () => {
             </div>
             <div className="divider my-2"></div>
             <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                    <span className="text-sm opacity-70">Username</span>
+                <fieldset className="fieldset">
+                    <legend className="fieldset-legend">Username</legend>
                     <input
                         name="username"
-                        className="input input-bordered input-sm w-56 text-base disabled:text-base-content"
+                        className="input input-bordered input-sm"
                         value={userForm.username}
                         disabled={!isEditing}
                         onChange={handleChange}
                     />
-                </div>
-                <div className="flex items-center justify-between">
-                    <span className="text-sm opacity-70">e-mail</span>
+                </fieldset>
+                <fieldset className="fieldset">
+                    <legend className="fieldset-legend">e-mail</legend>
                     <input
                         name="email"
-                        className="input input-bordered input-sm w-56 text-base disabled:text-base-content"
+                        className="input input-bordered input-sm"
                         value={userForm.email}
                         disabled={!isEditing}
                         onChange={handleChange}
                     />
-                </div>
+                </fieldset>
             </div>
 
             <div className="card-actions justify-end mt-4">

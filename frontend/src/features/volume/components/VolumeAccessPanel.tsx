@@ -99,13 +99,13 @@ export const VolumeAccessPanel = () => {
     };
 
     return (
-        <section className="space-y-4" aria-label="Volume access">
+        <section className="space-y-4 min-w-0" aria-label="Volume access">
             <h2 className="text-2xl font-semibold">Volume access</h2>
 
             {error && <div role="alert" className="alert alert-error"><span>{error}</span></div>}
             {message && <div role="status" className="alert alert-success"><span>{message}</span></div>}
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-6">
                 <div className="card bg-base-200 border border-base-300 shadow-sm">
                     <div className="card-body">
                         <h3 className="card-title">Shared by you</h3>
@@ -138,9 +138,9 @@ export const VolumeAccessPanel = () => {
                         )}
 
                         {ownVolumeLabel && (
-                            <form className="join join-vertical sm:join-horizontal" onSubmit={event => void handleGrant(event)}>
+                            <form className="join join-vertical" onSubmit={event => void handleGrant(event)}>
                                 <input
-                                    className="input input-bordered join-item"
+                                    className="input input-bordered join-item w-full"
                                     aria-label="Username to share with"
                                     placeholder="Username"
                                     value={username}
