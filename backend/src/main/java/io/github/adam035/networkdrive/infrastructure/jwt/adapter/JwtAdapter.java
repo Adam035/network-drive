@@ -41,12 +41,12 @@ public class JwtAdapter implements JwtPort {
 
     public boolean validateTokenType(String token, String tokenType) {
         String extractedTokenType = extractClaim(token, claims -> claims.get("token_type", String.class));
-        return extractedTokenType.equals(tokenType) && validateToken(token);
+        return tokenType.equals(extractedTokenType) && validateToken(token);
     }
 
     public boolean validateToken(String token, String subject, String tokenType) {
         String extractedTokenType = extractClaim(token, claims -> claims.get("token_type", String.class));
-        return validateToken(token, subject) && extractedTokenType.equals(tokenType);
+        return validateToken(token, subject) && tokenType.equals(extractedTokenType);
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {

@@ -61,9 +61,21 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", exception.getMessage()));
     }
 
-    @ExceptionHandler(JwtException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidJwtException(InvalidJwtException exception) {
+    @ExceptionHandler({JwtException.class, InvalidJwtException.class})
+    public ResponseEntity<Map<String, String>> handleInvalidJwtException(RuntimeException exception) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(CredentialNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleCredentialNotFoundException(CredentialNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(CannotDeleteLastCredentialException.class)
+    public ResponseEntity<Map<String, String>> handleCannotDeleteLastCredentialException(CannotDeleteLastCredentialException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", exception.getMessage()));
     }
 

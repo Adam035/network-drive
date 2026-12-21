@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useAuth } from "../../../providers/AuthProvider.tsx";
+import { useAuth } from "../../../providers/auth-context.ts";
 import { extractJwtPayload } from "../../auth/utils/extract-jwt-payload.ts";
 import {
     getAccessibleVolumes,

@@ -6,4 +6,8 @@ public interface AuthTokenPort {
 
     AuthTokensResult generateAuthTokens(String userId);
 
+    AuthTokensResult rotateAuthTokens(String refreshToken);
+
+    void revokeAuthTokens(String refreshToken);
+
 }

@@ -1,32 +1,31 @@
 import React, { useEffect, useState } from "react";
 import type { UserDetails } from "../types/user-details";
-import { useAuth } from "../../../providers/AuthProvider";
+import { useAuth } from "../../../providers/auth-context.ts";
 import { getUserDetails } from "../api/get-user-details";
 import { extractJwtPayload } from "../../auth/utils/extract-jwt-payload";
 import {updateUser} from "../api/update-user.ts";
 
 export const UserDetailsPanel = () => {
-    const { accessToken } = useAuth();
+    const { accessToken, logout } = useAuth();
     const [userDetails, setUserDetails] = useState<Omit<UserDetails, "id"> | null>(null);
     const [userForm, setUserForm] = useState<Omit<UserDetails, "id">>({ username: "", email: "" });
     const [isEditing, setIsEditing] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [logoutError, setLogoutError] = useState<string | null>(null);
 
-    const loadUser = async () => {
+    useEffect(() => {
         if (!accessToken) return;
 
         const { sub: userId } = extractJwtPayload(accessToken);
-        const data = await getUserDetails(userId, accessToken);
+        let active = true;
+        void getUserDetails(userId, accessToken).then(data => {
+            if (!active || !data) return;
+            setUserDetails(data);
+            setUserForm(data);
+        });
 
-        if (!data) return;
-
-        setUserDetails(data);
-    };
-
-    useEffect(() => void loadUser(), [accessToken]);
-
-    useEffect(() => {
-        if (userDetails) setUserForm(userDetails);
-    }, [userDetails]);
+        return () => { active = false; };
+    }, [accessToken]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setUserForm((previous) => ({ ...previous, [e.target.name]: e.target.value }));
@@ -34,14 +33,26 @@ export const UserDetailsPanel = () => {
 
     const handleSave = async () => {
         const { sub: userId } = extractJwtPayload(accessToken);
-        await updateUser(userId, accessToken, userForm)
+        const updated = await updateUser(userId, accessToken, userForm);
+        setUserDetails(updated);
+        setUserForm(updated);
         setIsEditing(false);
-        await loadUser()
     };
 
     const handleCancel = () => {
         if (userDetails) setUserForm(userDetails);
         setIsEditing(false);
+    };
+
+    const handleLogout = async () => {
+        setIsLoggingOut(true);
+        setLogoutError(null);
+        try {
+            await logout();
+        } catch (error) {
+            setLogoutError(error instanceof Error ? error.message : "Could not log out");
+            setIsLoggingOut(false);
+        }
     };
 
     if (!userDetails) return;
@@ -82,7 +93,12 @@ export const UserDetailsPanel = () => {
                 </label>
             </div>
 
-            <div className="card-actions justify-end mt-4">
+            {logoutError && <div role="alert" className="alert alert-error mt-4"><span>{logoutError}</span></div>}
+
+            <div className="card-actions justify-between mt-4">
+                <button className="btn btn-ghost btn-sm" disabled={isLoggingOut} onClick={() => void handleLogout()}>
+                    Log out
+                </button>
                 {isEditing ? (
                     <>
                         <button className="btn btn-ghost btn-sm" onClick={handleCancel}>

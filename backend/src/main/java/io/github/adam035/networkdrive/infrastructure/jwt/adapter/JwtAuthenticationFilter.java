@@ -1,8 +1,10 @@
 package io.github.adam035.networkdrive.infrastructure.jwt.adapter;
 
 import io.github.adam035.networkdrive.application.port.JwtPort;
+import io.github.adam035.networkdrive.application.service.AuthSessionService;
 import io.github.adam035.networkdrive.domain.repository.UserRepository;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +25,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtPort jwtPort;
 
+    private final AuthSessionService authSessionService;
+
     private final UserRepository userRepository;
 
     @Override
@@ -33,13 +37,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         String jwtToken = getToken(request);
 
-        if (jwtToken != null && jwtPort.validateTokenType(jwtToken, "access")) {
-            String userId = jwtPort.extractClaim(jwtToken, Claims::getSubject);
+        if (jwtToken != null) {
+            try {
+                if (jwtPort.validateTokenType(jwtToken, "access")) {
+                    String userId = jwtPort.extractClaim(jwtToken, Claims::getSubject);
+                    String sessionId = jwtPort.extractClaim(jwtToken, claims -> claims.get("sid", String.class));
 
-            userRepository.findById(userId).ifPresent(user -> {
-                Authentication authentication = new JwtAuthentication(user, jwtToken, true);
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-            });
+                    if (authSessionService.isActive(sessionId, userId)) {
+                        userRepository.findById(userId).ifPresent(user -> {
+                            Authentication authentication = new JwtAuthentication(user, jwtToken, true);
+                            SecurityContextHolder.getContext().setAuthentication(authentication);
+                        });
+                    }
+                }
+            } catch (JwtException | IllegalArgumentException ignored) {
+                SecurityContextHolder.clearContext();
+            }
         }
 
         filterChain.doFilter(request, response);

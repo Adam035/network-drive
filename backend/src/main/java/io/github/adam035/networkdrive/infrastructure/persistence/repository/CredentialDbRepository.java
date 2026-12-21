@@ -12,6 +12,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -30,6 +31,30 @@ class CredentialDbRepository implements CredentialRepository, com.yubico.webauth
     public Credential save(Credential credential) {
         CredentialEntity credentialEntity = credentialMapper.mapToEntity(credential);
         return credentialMapper.mapToModel(credentialJpaRepository.save(credentialEntity));
+    }
+
+    @Override
+    public Collection<Credential> findByUserId(String userId) {
+        return credentialJpaRepository.findByUserId(userId).stream()
+                .map(credentialMapper::mapToModel)
+                .toList();
+    }
+
+    @Override
+    public Collection<Credential> findByUserIdForUpdate(String userId) {
+        return credentialJpaRepository.findByUserIdForUpdate(userId).stream()
+                .map(credentialMapper::mapToModel)
+                .toList();
+    }
+
+    @Override
+    public boolean existsByAuthenticatorId(byte[] authenticatorId) {
+        return credentialJpaRepository.existsByAuthenticatorId(authenticatorId);
+    }
+
+    @Override
+    public void delete(Credential credential) {
+        credentialJpaRepository.deleteById(credential.getId());
     }
 
     @Override
