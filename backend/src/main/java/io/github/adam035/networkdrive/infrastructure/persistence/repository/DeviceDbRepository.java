@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
+import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
@@ -34,6 +35,13 @@ public class DeviceDbRepository implements DeviceRepository {
     @Override
     public long countByUser(User user) {
         return deviceJpaRepository.countByUser(userMapper.mapToEntity(user));
+    }
+
+    @Override
+    public Collection<Device> findAllByUserId(String userId) {
+        return deviceJpaRepository.findAllByUser_Id(userId).stream()
+                .map(deviceMapper::mapToModel)
+                .toList();
     }
 
 }

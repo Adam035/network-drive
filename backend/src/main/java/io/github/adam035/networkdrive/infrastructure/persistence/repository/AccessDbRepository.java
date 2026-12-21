@@ -2,6 +2,7 @@ package io.github.adam035.networkdrive.infrastructure.persistence.repository;
 
 import io.github.adam035.networkdrive.domain.model.Access;
 import io.github.adam035.networkdrive.domain.model.User;
+import io.github.adam035.networkdrive.domain.model.Directory;
 import io.github.adam035.networkdrive.domain.repository.AccessRepository;
 import io.github.adam035.networkdrive.infrastructure.persistence.entity.AccessEntity;
 import io.github.adam035.networkdrive.infrastructure.persistence.entity.DirectoryEntity;
@@ -45,6 +46,18 @@ public class AccessDbRepository implements AccessRepository {
                 .stream()
                 .map(accessMapper::mapToModel)
                 .toList();
+    }
+
+    @Override
+    public Collection<Access> findAllByVolume(Directory volume) {
+        return accessJpaRepository.findAllByVolume_Id(volume.getId()).stream()
+                .map(accessMapper::mapToModel)
+                .toList();
+    }
+
+    @Override
+    public void deleteByUserIdAndVolumeId(String userId, String volumeId) {
+        accessJpaRepository.deleteByUser_IdAndVolume_Id(userId, volumeId);
     }
 
 }

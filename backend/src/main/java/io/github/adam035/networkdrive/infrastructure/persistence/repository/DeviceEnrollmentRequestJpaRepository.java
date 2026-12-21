@@ -6,6 +6,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -36,6 +37,29 @@ interface DeviceEnrollmentRequestJpaRepository extends JpaRepository<DeviceEnrol
     Collection<DeviceEnrollmentRequestEntity> findAccessibleVolumes(
             @Param("userId") String userId,
             @Param("status") DeviceEnrollmentRequest.Status status
+    );
+
+    Optional<DeviceEnrollmentRequestEntity> findFirstByDevice_IdAndVolume_IdAndStatusOrderByCreatedAtDesc(
+            String deviceId,
+            String volumeId,
+            DeviceEnrollmentRequest.Status status
+    );
+
+    @Modifying
+    @Query("""
+        update DeviceEnrollmentRequestEntity r
+        set r.status = :canceled
+        where r.volume.id = :volumeId
+          and r.status = :pending
+          and r.device.id in (
+              select d.id from DeviceEntity d where d.user.id = :userId
+          )
+        """)
+    void cancelPendingForUser(
+            @Param("userId") String userId,
+            @Param("volumeId") String volumeId,
+            @Param("pending") DeviceEnrollmentRequest.Status pending,
+            @Param("canceled") DeviceEnrollmentRequest.Status canceled
     );
 
 }

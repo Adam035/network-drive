@@ -3,6 +3,8 @@ package io.github.adam035.networkdrive.infrastructure.web.handler;
 import io.github.adam035.networkdrive.application.exception.*;
 import io.github.adam035.networkdrive.domain.exception.StorageResourceNotFoundException;
 import io.github.adam035.networkdrive.domain.exception.UserAlreadyExistsException;
+import io.github.adam035.networkdrive.domain.exception.UserNotFoundException;
+import io.github.adam035.networkdrive.domain.exception.DirectoryIsNotVolumeException;
 import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -32,6 +34,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(StorageResourceNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleStorageResourceNotFoundException(StorageResourceNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleUserNotFound(UserNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(DirectoryIsNotVolumeException.class)
+    public ResponseEntity<Map<String, String>> handleDirectoryIsNotVolume(DirectoryIsNotVolumeException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("message", exception.getMessage()));
     }
 

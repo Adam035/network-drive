@@ -38,6 +38,8 @@ public class InitializeDeviceEnrollmentUseCase {
 
     private final DirectoryService directoryService;
 
+    private final AccessService accessService;
+
     private final DeviceService deviceService;
 
     private final RecoveryKeyService recoveryKeyService;
@@ -55,17 +57,26 @@ public class InitializeDeviceEnrollmentUseCase {
         Device device = deviceService.registerDevice(user, initializeDeviceEnrollmentCommand.publicKey());
 
         if (directoryService.hasVolumeKey(volume)) {
-            deviceService.createDeviceEnrollmentRequest(device, volume);
+            deviceService.requestEnrollmentIfNeeded(device, volume);
+            requestSharedVolumeEnrollments(user, device, volume);
             log.info("Device {} enrollment {} for volume {}", device.getId(), PENDING, volume.getId());
             return new DeviceEnrollmentResult(device.getId(), null, PENDING);
         }
 
         byte[] recoveryCode = generateRandomBytes(32);
         createRecoveryKey(user, volume, device, recoveryCode);
+        requestSharedVolumeEnrollments(user, device, volume);
         String recoveryCodeBase64 = Base64.getUrlEncoder().encodeToString(recoveryCode);
         log.info("Device {} enrollment {} for volume {}", device.getId(), COMPLETED, volume.getId());
 
         return new DeviceEnrollmentResult(device.getId(), recoveryCodeBase64, COMPLETED);
+    }
+
+    private void requestSharedVolumeEnrollments(User user, Device device, Directory ownVolume) {
+        accessService.getAllAccesses(user).stream()
+                .map(Access::getVolume)
+                .filter(volume -> !volume.getId().equals(ownVolume.getId()))
+                .forEach(volume -> deviceService.requestEnrollmentIfNeeded(device, volume));
     }
 
     private void createRecoveryKey(User user, Directory volume, Device device, byte[] recoveryCode) {

@@ -3,6 +3,7 @@ package io.github.adam035.networkdrive.domain.service;
 import io.github.adam035.networkdrive.domain.model.Device;
 import io.github.adam035.networkdrive.domain.model.Directory;
 import io.github.adam035.networkdrive.domain.model.RecoveryKey;
+import io.github.adam035.networkdrive.domain.model.User;
 import io.github.adam035.networkdrive.domain.model.VolumeKeyEnvelope;
 import io.github.adam035.networkdrive.domain.repository.VolumeKeyEnvelopeRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,10 @@ public class VolumeKeyEnvelopeService {
 
     public Optional<VolumeKeyEnvelope> findActiveForDevice(Directory volume, Device device) {
         return volumeKeyEnvelopeRepository.findByVolumeAndDeviceAndStatus(volume, device, ACTIVE);
+    }
+
+    public void retireActiveForUser(User user, Directory volume) {
+        volumeKeyEnvelopeRepository.retireActiveForUser(user.getId(), volume.getId());
     }
 
 }

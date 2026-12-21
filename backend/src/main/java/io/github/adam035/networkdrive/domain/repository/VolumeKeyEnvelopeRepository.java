@@ -18,4 +18,6 @@ public interface VolumeKeyEnvelopeRepository {
             VolumeKeyEnvelope.Status status
     );
 
+    void retireActiveForUser(String userId, String volumeId);
+
 }

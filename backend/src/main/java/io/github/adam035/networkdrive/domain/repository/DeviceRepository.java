@@ -4,6 +4,7 @@ import io.github.adam035.networkdrive.domain.model.Device;
 import io.github.adam035.networkdrive.domain.model.User;
 
 import java.util.Optional;
+import java.util.Collection;
 
 public interface DeviceRepository {
 
@@ -12,5 +13,7 @@ public interface DeviceRepository {
     Optional<Device> findById(String id);
 
     long countByUser(User user);
+
+    Collection<Device> findAllByUserId(String userId);
 
 }

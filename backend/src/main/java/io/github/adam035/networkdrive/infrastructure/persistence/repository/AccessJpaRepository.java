@@ -14,4 +14,8 @@ public interface AccessJpaRepository extends JpaRepository<AccessEntity, String>
 
     Collection<AccessEntity> findAllByUser(UserEntity user);
 
+    Collection<AccessEntity> findAllByVolume_Id(String volumeId);
+
+    void deleteByUser_IdAndVolume_Id(String userId, String volumeId);
+
 }
