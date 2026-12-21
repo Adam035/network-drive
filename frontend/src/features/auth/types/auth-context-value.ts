@@ -6,6 +6,6 @@ export interface AuthContextValue {
     refreshToken: string;
     rotateAuthTokens: () => Promise<AuthTokensResponse | undefined>;
     login: () => Promise<LoginResponse | undefined>;
-    logout: () => void;
+    logout: () => Promise<void>;
     isInitializing: boolean;
 }

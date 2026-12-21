@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { useAuth } from "../../../providers/AuthProvider.tsx";
+import { useAuth } from "../../../providers/auth-context.ts";
 import { isOAuth2, runOAuth2Flow } from "../services/oauth2.ts";
 
 export const LoginForm = () => {

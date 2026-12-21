@@ -1,6 +1,7 @@
 package io.github.adam035.desktopfs.application.usecase;
 
 import io.github.adam035.desktopfs.application.auth.AuthSession;
+import io.github.adam035.desktopfs.application.exception.InvalidRefreshTokenException;
 import io.github.adam035.desktopfs.application.port.*;
 import io.github.adam035.desktopfs.domain.service.VolumeService;
 import lombok.RequiredArgsConstructor;
@@ -58,11 +59,15 @@ public class StartApplicationUseCase {
 
         authSession.getRefreshToken()
                 .ifPresentOrElse(
-                        authTokenPort::rotateAuthTokens,
-                        () -> {
-                            oAuth2Port.authorize();
-                            exit();
-                        }
+                        refreshToken -> {
+                            try {
+                                authTokenPort.rotateAuthTokens(refreshToken);
+                            } catch (InvalidRefreshTokenException e) {
+                                authSession.clearRefreshToken();
+                                requestAuthorization();
+                            }
+                        },
+                        this::requestAuthorization
                 );
 
         if (secureStorePort.get("device-id").isEmpty()) {
@@ -83,6 +88,11 @@ public class StartApplicationUseCase {
     private void exit() {
         int exitCode = SpringApplication.exit(context, () -> 0);
         System.exit(exitCode);
+    }
+
+    private void requestAuthorization() {
+        oAuth2Port.authorize();
+        exit();
     }
 
     private String getParameter(URI uri, String parameter) {

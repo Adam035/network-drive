@@ -29,4 +29,8 @@ public class AuthSession {
         secureStorePort.put("refresh-token", refreshToken.getBytes(StandardCharsets.UTF_8));
     }
 
+    public void clearRefreshToken() {
+        secureStorePort.remove("refresh-token");
+    }
+
 }

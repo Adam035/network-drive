@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../../../providers/AuthProvider.tsx";
+import { useAuth } from "../../../providers/auth-context.ts";
 import {
     deleteCredential,
     finishCredentialRegistration,

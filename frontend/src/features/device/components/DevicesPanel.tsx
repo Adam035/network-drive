@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../../../providers/AuthProvider.tsx";
+import { useAuth } from "../../../providers/auth-context.ts";
 import { getUserDevices } from "../api/get-user-devices.ts";
 import type { Device } from "../types/device.ts";
 

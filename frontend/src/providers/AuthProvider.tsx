@@ -1,25 +1,36 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState} from "react";
+import React, { useCallback, useEffect, useMemo, useState} from "react";
 import type { LoginResponse } from "../features/auth/types/finish-login-response.ts";
 import type { AuthTokensResponse } from "../features/auth/types/auth-tokens-response.ts";
 import type { AuthContextValue } from "../features/auth/types/auth-context-value.ts";
 import { login as loginRequest } from "../features/auth/services/login.ts";
-import { rotateAuthTokens as rotateAuthTokensApi } from "../features/auth/api/auth-tokens.ts";
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { logout as logoutApi, rotateAuthTokens as rotateAuthTokensApi } from "../features/auth/api/auth-tokens.ts";
+import { extractJwtPayload } from "../features/auth/utils/extract-jwt-payload.ts";
+import { AuthContext } from "./auth-context.ts";
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [accessToken, setAccessToken] = useState<string>("");
     const [refreshToken, setRefreshToken] = useState<string>("");
     const [isInitializing, setIsInitializing] = useState(true);
 
-    const logout = useCallback(() => {
+    const clearTokens = useCallback(() => {
         setAccessToken("");
         setRefreshToken("");
     }, []);
 
+    const logout = useCallback(async () => {
+        if (navigator.locks) {
+            await navigator.locks.request("network-drive-token-rotation", logoutApi);
+        } else {
+            await logoutApi();
+        }
+        clearTokens();
+    }, [clearTokens]);
+
     const rotateAuthTokens = useCallback(async (): Promise<AuthTokensResponse | undefined> => {
         try {
-            const response = await rotateAuthTokensApi();
+            const response = navigator.locks
+                ? await navigator.locks.request("network-drive-token-rotation", rotateAuthTokensApi)
+                : await rotateAuthTokensApi();
             if (!response) return;
 
             setAccessToken(response.accessToken);
@@ -28,9 +39,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             return response;
         } catch (error) {
             console.error("Failed to rotate auth tokens:", error);
-            logout();
+            clearTokens();
         }
-    }, [refreshToken, logout]);
+    }, [clearTokens]);
 
     useEffect(() => {
         const init = async () => {
@@ -42,6 +53,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         };
         void init();
     }, [rotateAuthTokens]);
+
+    useEffect(() => {
+        if (!accessToken) return;
+
+        const { exp } = extractJwtPayload(accessToken);
+        const delay = Math.max(0, exp * 1000 - Date.now() - 30_000);
+        const timeout = window.setTimeout(() => void rotateAuthTokens(), delay);
+        return () => window.clearTimeout(timeout);
+    }, [accessToken, rotateAuthTokens]);
 
     const login = useCallback(async (): Promise<LoginResponse | undefined> => {
         try {
@@ -67,12 +87,4 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             {children}
         </AuthContext.Provider>
     );
-};
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-
-    if (!context) throw new Error("useAuth must be used inside AuthProvider");
-
-    return context;
 };
