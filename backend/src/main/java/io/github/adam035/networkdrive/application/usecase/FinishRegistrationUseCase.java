@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 
-import static io.github.adam035.networkdrive.application.service.CredentialRegistrationService.ACCOUNT_REGISTRATION;
+import static io.github.adam035.networkdrive.application.service.RegistrationPurpose.ACCOUNT_REGISTRATION;
 
 @Slf4j
 @Service

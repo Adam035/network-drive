@@ -8,7 +8,7 @@ import io.github.adam035.networkdrive.domain.model.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import static io.github.adam035.networkdrive.application.service.CredentialRegistrationService.ADD_CREDENTIAL;
+import static io.github.adam035.networkdrive.application.service.RegistrationPurpose.ADD_CREDENTIAL;
 
 @Component
 @RequiredArgsConstructor

@@ -17,24 +17,19 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.Map;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class CredentialRegistrationService {
 
-    public static final String ACCOUNT_REGISTRATION = "account-registration";
-
-    public static final String ADD_CREDENTIAL = "add-credential";
-
     private final RegistrationPort registrationPort;
 
     private final JwtPort jwtPort;
 
-    public String startRegistration(User user, String subject, String purpose) {
+    public String startRegistration(User user, String subject, RegistrationPurpose purpose) {
         try {
             String request = registrationPort.startRegistration(user).toJson();
-            return jwtPort.generateToken(subject, Map.of("request", request, "purpose", purpose), Duration.ofMinutes(2));
+            return jwtPort.generateToken(subject, Map.of("request", request, "purpose", purpose.getValue()), Duration.ofMinutes(2));
         } catch (JsonProcessingException e) {
             throw new RegistrationException("Failed to create registration request");
         }
@@ -43,11 +38,11 @@ public class CredentialRegistrationService {
     public CompletedRegistration finishRegistration(
             String token,
             String subject,
-            String purpose,
+            RegistrationPurpose purpose,
             PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> credential
     ) {
         if (!jwtPort.validateToken(token, subject)
-                || !Objects.equals(purpose, jwtPort.extractClaim(token, claims -> claims.get("purpose", String.class)))) {
+                || !purpose.getValue().equals(jwtPort.extractClaim(token, claims -> claims.get("purpose", String.class)))) {
             throw new InvalidJwtException();
         }
 

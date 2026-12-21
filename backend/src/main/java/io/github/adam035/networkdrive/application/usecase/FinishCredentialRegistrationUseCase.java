@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
-import static io.github.adam035.networkdrive.application.service.CredentialRegistrationService.ADD_CREDENTIAL;
+import static io.github.adam035.networkdrive.application.service.RegistrationPurpose.ADD_CREDENTIAL;
 
 @Component
 @RequiredArgsConstructor
@@ -42,7 +42,7 @@ public class FinishCredentialRegistrationUseCase {
                 command.jwtToken(), user.getId(), ADD_CREDENTIAL, command.publicKeyCredential()
         );
 
-        if (!Arrays.equals(completed.request().getUser().getId().getBytes(), user.getId().getBytes(StandardCharsets.UTF_8))) {
+        if (!belongsToUser(completed, user)) {
             throw new RegistrationException("Registration request does not belong to the current user");
         }
 
@@ -55,6 +55,13 @@ public class FinishCredentialRegistrationUseCase {
         Credential saved = credentialRepository.save(credential);
         log.info("Registered credential {} for user {}", saved.getId(), user.getId());
         return new CredentialResult(saved.getId(), saved.getCreatedAt());
+    }
+
+    private boolean belongsToUser(CredentialRegistrationService.CompletedRegistration completed, User user) {
+        return Arrays.equals(
+                completed.request().getUser().getId().getBytes(),
+                user.getId().getBytes(StandardCharsets.UTF_8)
+        );
     }
 
 }
