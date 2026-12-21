@@ -1,6 +1,7 @@
 import {UserDetailsPanel} from "../features/user/components/UserDetailsPanel.tsx";
 import {VolumeAccessPanel} from "../features/volume/components/VolumeAccessPanel.tsx";
 import {DevicesPanel} from "../features/device/components/DevicesPanel.tsx";
+import {CredentialsPanel} from "../features/auth/components/CredentialsPanel.tsx";
 
 
 export const Profile = () => {
@@ -15,7 +16,10 @@ export const Profile = () => {
                     </div>
                 </div>
             </section>
-            <DevicesPanel />
+            <div className="min-w-0 space-y-6">
+                <CredentialsPanel />
+                <DevicesPanel />
+            </div>
         </div>
     );
 };
