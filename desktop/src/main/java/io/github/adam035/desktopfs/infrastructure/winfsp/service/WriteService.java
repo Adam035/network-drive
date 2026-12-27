@@ -3,6 +3,7 @@ package io.github.adam035.desktopfs.infrastructure.winfsp.service;
 import com.github.jnrwinfspteam.jnrwinfsp.api.*;
 import io.github.adam035.desktopfs.domain.model.OpenFileState;
 import io.github.adam035.desktopfs.domain.service.FileContentService;
+import io.github.adam035.desktopfs.domain.service.FileSynchronizationService;
 import io.github.adam035.desktopfs.domain.service.TemporaryFileService;
 import io.github.adam035.desktopfs.application.service.FileEncryptionService;
 import io.github.adam035.desktopfs.infrastructure.winfsp.mapper.FileInfoMapper;
@@ -27,6 +28,8 @@ public class WriteService {
     private final FileContentService fileContentService;
 
     private final TemporaryFileService temporaryFileService;
+
+    private final FileSynchronizationService fileSynchronizationService;
 
     public WriteResult write(
             OpenContext ctx,
@@ -71,6 +74,16 @@ public class WriteService {
 
                 resource.setSize(newFileSize);
                 openFileState.setAllocationSize(Math.max(openFileState.getAllocationSize(), newAllocationSize));
+
+                boolean deferSynchronization = openFileState.isSequentialWrite()
+                        && offset == openFileState.getNextExpectedWriteOffset()
+                        && endOffset < newFileSize;
+                openFileState.setNextExpectedWriteOffset(endOffset);
+
+                if (!deferSynchronization) {
+                    openFileState.setSequentialWrite(false);
+                    fileSynchronizationService.synchronize(openFileState, volumeLabel);
+                }
 
                 return new WriteResult(bytesToWrite, fileInfoMapper.toFileInfo(openFileState));
             } catch (IOException | RuntimeException e) {

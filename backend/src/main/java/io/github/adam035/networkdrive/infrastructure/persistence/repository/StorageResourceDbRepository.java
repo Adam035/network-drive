@@ -46,6 +46,11 @@ class StorageResourceDbRepository implements StorageResourceRepository {
     }
 
     @Override
+    public void updateSecurityDescriptor(String id, byte[] securityDescriptor) {
+        storageResourceJpaRepository.updateSecurityDescriptor(id, securityDescriptor);
+    }
+
+    @Override
     public void deleteAllById(List<String> ids) {
         storageResourceJpaRepository.deleteAllById(ids);
     }

@@ -11,6 +11,7 @@ import io.github.adam035.networkdrive.domain.service.AccessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
@@ -23,6 +24,7 @@ public class UpdateSecurityDescriptorUseCase {
 
     private final StorageResourceRepository storageResourceRepository;
 
+    @Transactional
     public void updateSecurityDescriptor(String path, byte[] securityDescriptor) {
         User user = authUserExtractorPort.extractUser()
                 .orElseThrow(UserDoesNotExist::new);
@@ -34,8 +36,7 @@ public class UpdateSecurityDescriptorUseCase {
             throw new UnauthorizedException();
         }
 
-        storageResource.setSecurityDescriptor(securityDescriptor);
-        storageResourceRepository.save(storageResource);
+        storageResourceRepository.updateSecurityDescriptor(storageResource.getId(), securityDescriptor);
         log.info("Updated security descriptor for storage resource {}", storageResource.getId());
     }
 

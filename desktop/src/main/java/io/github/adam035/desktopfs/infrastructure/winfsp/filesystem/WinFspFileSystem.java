@@ -176,7 +176,7 @@ public class WinFspFileSystem extends WinFspStubFS {
         log.info("CLOSE - ctx={}", ctx);
 
         synchronized (cacheLock) {
-            closeService.close(ctx);
+            closeService.close(ctx, volumeResult.volumeLabel());
         }
     }
 

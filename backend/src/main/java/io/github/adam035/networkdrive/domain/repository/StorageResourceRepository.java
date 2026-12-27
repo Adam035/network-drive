@@ -16,6 +16,8 @@ public interface StorageResourceRepository {
 
     Optional<StorageResource> findByPath(String path);
 
+    void updateSecurityDescriptor(String id, byte[] securityDescriptor);
+
     void deleteAllById(List<String> ids);
 
 }

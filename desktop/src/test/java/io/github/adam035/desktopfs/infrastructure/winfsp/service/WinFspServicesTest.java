@@ -12,6 +12,7 @@ import io.github.adam035.desktopfs.infrastructure.winfsp.mapper.FileInfoMapper;
 import jnr.ffi.Pointer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.util.Map;
@@ -21,7 +22,12 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -71,10 +77,50 @@ class WinFspServicesTest {
     @Test
     void shouldReturnZeroWhenWritingNoBytes() throws NTStatusException {
         WriteService service = new WriteService(registry, mapper, mock(FileContentService.class),
-                mock(TemporaryFileService.class));
+                mock(TemporaryFileService.class), mock(FileSynchronizationService.class));
         when(mapper.toFileInfo(state)).thenReturn(mock(FileInfo.class));
 
         assertEquals(0, service.write(context, mock(Pointer.class), 0, 0, false, false, "alice").getBytesTransferred());
+    }
+
+    @Test
+    void shouldSynchronizeBeforeAcknowledgingWrite() throws NTStatusException, IOException {
+        FileSynchronizationService synchronization = mock(FileSynchronizationService.class);
+        WriteService service = new WriteService(registry, mapper, mock(FileContentService.class),
+                mock(TemporaryFileService.class), synchronization);
+        when(mapper.toFileInfo(state)).thenReturn(mock(FileInfo.class));
+
+        assertEquals(3, service.write(context, mock(Pointer.class), 0, 3, false, false, "alice")
+                .getBytesTransferred());
+
+        verify(synchronization).synchronize(state, "alice");
+    }
+
+    @Test
+    void shouldSynchronizeSequentialCopyAfterFinalWrite() throws NTStatusException, IOException {
+        state.getStorageResource().setSize(6L);
+        state.setSequentialWrite(true);
+        FileSynchronizationService synchronization = mock(FileSynchronizationService.class);
+        WriteService service = new WriteService(registry, mapper, mock(FileContentService.class),
+                mock(TemporaryFileService.class), synchronization);
+        when(mapper.toFileInfo(state)).thenReturn(mock(FileInfo.class));
+
+        service.write(context, mock(Pointer.class), 0, 3, false, false, "alice");
+        verify(synchronization, never()).synchronize(state, "alice");
+
+        service.write(context, mock(Pointer.class), 3, 3, false, false, "alice");
+        verify(synchronization).synchronize(state, "alice");
+    }
+
+    @Test
+    void shouldRejectWriteWhenSynchronizationFails() throws IOException {
+        FileSynchronizationService synchronization = mock(FileSynchronizationService.class);
+        WriteService service = new WriteService(registry, mapper, mock(FileContentService.class),
+                mock(TemporaryFileService.class), synchronization);
+        doThrow(new IOException("Commit failed")).when(synchronization).synchronize(state, "alice");
+
+        assertThrows(NTStatusException.class,
+                () -> service.write(context, mock(Pointer.class), 0, 3, false, false, "alice"));
     }
 
     @Test
@@ -119,12 +165,33 @@ class WinFspServicesTest {
     }
 
     @Test
+    void shouldMarkCreatedSequentialFileForDeferredSynchronization() throws NTStatusException {
+        OpenService opens = mock(OpenService.class);
+        UploadFileUseCase uploads = mock(UploadFileUseCase.class);
+        FileInfo parent = mock(FileInfo.class);
+        when(parent.getFileAttributes()).thenReturn(Set.of(FileAttributes.FILE_ATTRIBUTE_DIRECTORY));
+        when(opens.findFileInfo("\\new", "alice")).thenReturn(Optional.empty());
+        when(opens.findFileInfo("", "alice")).thenReturn(Optional.of(parent));
+        StorageResource resource = new StorageResource();
+        resource.setType(StorageResource.Type.FILE);
+        resource.setSize(0L);
+        when(uploads.createFile("\\new", "alice")).thenReturn(resource);
+
+        new CreateService(mock(CreateDirectoryUseCase.class), uploads, opens, registry, mapper)
+                .create("\\new", Set.of(CreateOptions.FILE_SEQUENTIAL_ONLY), 1L, "alice", Set.of(), null, 0);
+
+        verify(registry).register(eq(1L), argThat(OpenFileState::isSequentialWrite));
+    }
+
+    @Test
     void shouldCloseReleasedTemporaryFile() throws IOException {
         TemporaryFileService temporaryFiles = mock(TemporaryFileService.class);
+        FileSynchronizationService synchronization = mock(FileSynchronizationService.class);
         when(registry.release(1L)).thenReturn(state);
 
-        new CloseService(registry, temporaryFiles).close(context);
+        new CloseService(registry, temporaryFiles, synchronization).close(context, "alice");
 
+        verify(synchronization).synchronize(state, "alice");
         verify(temporaryFiles).close(state);
     }
 
@@ -143,13 +210,60 @@ class WinFspServicesTest {
     @Test
     void shouldReturnStoredSecurityDescriptor() throws NTStatusException {
         GetSecurityDescriptorUseCase security = mock(GetSecurityDescriptorUseCase.class);
-        byte[] descriptor = {1, 2};
+        byte[] descriptor = new byte[20];
+        descriptor[0] = 1;
+        descriptor[3] = (byte) 0x80;
         when(security.getSecurityDescriptor("\\file.txt", "alice"))
                 .thenReturn(Optional.of(descriptor));
 
-        assertSame(descriptor,
-                new SecurityService(registry, mock(OpenService.class), security,
-                        mock(UpdateSecurityDescriptorUseCase.class)).getSecurity(context, "alice"));
+        try (MockedStatic<SecurityDescriptorHandler> handler = mockStatic(SecurityDescriptorHandler.class)) {
+            handler.when(() -> SecurityDescriptorHandler.securityDescriptorToString(descriptor)).thenReturn("D:");
+
+            assertSame(descriptor,
+                    new SecurityService(registry, mock(OpenService.class), security,
+                            mock(UpdateSecurityDescriptorUseCase.class)).getSecurity(context, "alice"));
+        }
+    }
+
+    @Test
+    void shouldUseDefaultSecurityDescriptorWhenStoredDescriptorIsInvalid() throws NTStatusException {
+        GetSecurityDescriptorUseCase security = mock(GetSecurityDescriptorUseCase.class);
+        byte[] defaultDescriptor = {1, 2, 3};
+        when(security.getSecurityDescriptor("\\file.txt", "alice"))
+                .thenReturn(Optional.of(new byte[0]));
+
+        try (MockedStatic<SecurityDescriptorHandler> handler = mockStatic(SecurityDescriptorHandler.class)) {
+            handler.when(() -> SecurityDescriptorHandler.securityDescriptorToBytes(org.mockito.ArgumentMatchers.anyString()))
+                    .thenReturn(defaultDescriptor);
+
+            assertSame(defaultDescriptor,
+                    new SecurityService(registry, mock(OpenService.class), security,
+                            mock(UpdateSecurityDescriptorUseCase.class)).getSecurity(context, "alice"));
+        }
+    }
+
+    @Test
+    void shouldIgnoreInvalidSecurityDescriptorUpdate() throws NTStatusException {
+        UpdateSecurityDescriptorUseCase updates = mock(UpdateSecurityDescriptorUseCase.class);
+        byte[] invalidDescriptor = new byte[0];
+
+        new SecurityService(registry, mock(OpenService.class), mock(GetSecurityDescriptorUseCase.class), updates)
+                .setSecurity(context, invalidDescriptor, "alice");
+
+        verify(updates, never()).updateSecurityDescriptor("\\file.txt", invalidDescriptor, "alice");
+    }
+
+    @Test
+    void shouldReportMissingPathWhenQueryingSecurityByName() throws NTStatusException {
+        OpenService opens = mock(OpenService.class);
+        GetSecurityDescriptorUseCase security = mock(GetSecurityDescriptorUseCase.class);
+        when(opens.findFileInfo("\\missing.txt", "alice")).thenReturn(Optional.empty());
+
+        Optional<SecurityResult> result = new SecurityService(registry, opens, security,
+                mock(UpdateSecurityDescriptorUseCase.class)).getSecurityByName("\\missing.txt", "alice");
+
+        assertTrue(result.isEmpty());
+        verify(security, never()).getSecurityDescriptor("\\missing.txt", "alice");
     }
 
     @Test
