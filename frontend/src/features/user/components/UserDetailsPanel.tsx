@@ -20,8 +20,9 @@ export const UserDetailsPanel = () => {
         let active = true;
         void getUserDetails(userId, accessToken).then(data => {
             if (!active || !data) return;
-            setUserDetails(data);
-            setUserForm(data);
+            const details = { username: data.username, email: data.email };
+            setUserDetails(details);
+            setUserForm(details);
         });
 
         return () => { active = false; };
@@ -34,8 +35,9 @@ export const UserDetailsPanel = () => {
     const handleSave = async () => {
         const { sub: userId } = extractJwtPayload(accessToken);
         const updated = await updateUser(userId, accessToken, userForm);
-        setUserDetails(updated);
-        setUserForm(updated);
+        const details = { username: updated.username, email: updated.email };
+        setUserDetails(details);
+        setUserForm(details);
         setIsEditing(false);
     };
 
