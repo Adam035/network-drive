@@ -27,6 +27,10 @@ public class OpenFileState {
 
     private Long revision;
 
+    private boolean sequentialWrite;
+
+    private long nextExpectedWriteOffset;
+
     private final Set<Long> loadedChunks = new HashSet<>();
 
     private final Set<Long> dirtyChunks = new HashSet<>();

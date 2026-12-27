@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -109,8 +108,7 @@ class StorageResourceUseCasesTest {
         new UpdateSecurityDescriptorUseCase(extractor, access, resources)
                 .updateSecurityDescriptor("/alice/docs", descriptor);
 
-        assertArrayEquals(descriptor, directory.getSecurityDescriptor());
-        verify(resources).save(directory);
+        verify(resources).updateSecurityDescriptor(directory.getId(), descriptor);
     }
 
     @Test

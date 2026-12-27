@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 
 import static com.github.jnrwinfspteam.jnrwinfsp.api.CreateOptions.FILE_DIRECTORY_FILE;
+import static com.github.jnrwinfspteam.jnrwinfsp.api.CreateOptions.FILE_SEQUENTIAL_ONLY;
 import static com.github.jnrwinfspteam.jnrwinfsp.api.FileAttributes.FILE_ATTRIBUTE_DIRECTORY;
 
 @Component
@@ -63,6 +64,7 @@ public class CreateService {
         OpenFileState state = new OpenFileState(path, resource);
         if (resource.getType() == StorageResource.Type.FILE) {
             state.setAllocationSize(allocationSize);
+            state.setSequentialWrite(options.contains(FILE_SEQUENTIAL_ONLY));
         }
         openFileStateRegistry.register(handle, state);
         log.info("Created {} {} on volume {}", resource.getType(), path, volumeLabel);
